@@ -13,8 +13,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      # GitHub's windows runners ship MSYS2; its UCRT64 GCC targets the UCRT
-      # natively, which matches the Lean 4 Windows runtime and raylib.
+      # MSYS2's UCRT64 GCC targets the UCRT natively, which matches the
+      # Lean 4 Windows runtime and raylib.
       LEAN_CC: C:\msys64\ucrt64\bin\gcc.exe
       CC: C:\msys64\ucrt64\bin\gcc.exe
       AXIOM_WIN_CRT_FLAG: ""
@@ -31,6 +31,13 @@ jobs:
           build: false
           test: false
           use-mathlib-cache: false
+
+      - name: Set up MSYS2 UCRT64 GCC
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: gcc
 
       - name: Add MSYS2 UCRT64 toolchain to PATH
         run: |
