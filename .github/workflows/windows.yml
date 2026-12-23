@@ -32,18 +32,20 @@ jobs:
           use-mathlib-cache: false
 
       - name: Set up MSYS2 UCRT64 GCC
+        id: msys2
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
-          location: C:\msys64
           update: false
           install: mingw-w64-ucrt-x86_64-gcc
 
       - name: Add MSYS2 UCRT64 toolchain to PATH
         run: |
-          $bin = 'C:\msys64\ucrt64\bin'
+          $root = '${{ steps.msys2.outputs.msys2-location }}'
+          Write-Host "MSYS2 location: $root"
+          $bin = Join-Path $root 'ucrt64\bin'
           if (-not (Test-Path $bin)) { throw "MSYS2 UCRT64 bin directory not found at $bin" }
-          $gcc = @("$bin\gcc.exe", "$bin\x86_64-w64-mingw32-gcc.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          $gcc = @((Join-Path $bin 'gcc.exe'), (Join-Path $bin 'x86_64-w64-mingw32-gcc.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $gcc) {
             Get-ChildItem $bin -Filter '*gcc*' | ForEach-Object { Write-Host $_.Name }
             throw "MSYS2 UCRT64 gcc not found in $bin"
