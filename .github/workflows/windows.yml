@@ -35,15 +35,17 @@ jobs:
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
+          location: C:\msys64
           update: false
-          install: gcc
+          install: mingw-w64-ucrt-x86_64-gcc
 
       - name: Add MSYS2 UCRT64 toolchain to PATH
         run: |
           $bin = 'C:\msys64\ucrt64\bin'
+          if (-not (Test-Path $bin)) { throw "MSYS2 UCRT64 bin directory not found at $bin" }
           $gcc = @("$bin\gcc.exe", "$bin\x86_64-w64-mingw32-gcc.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $gcc) {
-            if (Test-Path $bin) { Get-ChildItem $bin -Filter '*gcc*' | ForEach-Object { Write-Host $_.Name } }
+            Get-ChildItem $bin -Filter '*gcc*' | ForEach-Object { Write-Host $_.Name }
             throw "MSYS2 UCRT64 gcc not found in $bin"
           }
           Add-Content -Path $env:GITHUB_PATH -Value $bin
