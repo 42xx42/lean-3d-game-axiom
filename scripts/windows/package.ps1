@@ -47,7 +47,8 @@ try {
     Remove-Item -Force $zip -ErrorAction SilentlyContinue
     Compress-Archive -Path $app -DestinationPath $zip -Force
     $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
-    Set-Content -Path "$zip.sha256" -Value "$hash  $(Split-Path -Leaf $zip)" -Encoding ascii
+    # Write LF line endings so `sha256sum -c` works in Git Bash / MSYS2 too.
+    [IO.File]::WriteAllText("$zip.sha256", "$hash  $(Split-Path -Leaf $zip)`n")
 
     Write-Host "[axiom] Packaged $zip"
     Write-Host "[axiom] SHA256 $hash"
