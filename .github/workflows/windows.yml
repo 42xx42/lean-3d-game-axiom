@@ -14,9 +14,8 @@ jobs:
     timeout-minutes: 45
     env:
       # MSYS2's UCRT64 GCC targets the UCRT natively, which matches the
-      # Lean 4 Windows runtime and raylib.
-      LEAN_CC: C:\msys64\ucrt64\bin\gcc.exe
-      CC: C:\msys64\ucrt64\bin\gcc.exe
+      # Lean 4 Windows runtime and raylib. The exact gcc path is resolved in
+      # the "Add MSYS2 UCRT64 toolchain to PATH" step below.
       AXIOM_WIN_CRT_FLAG: ""
     defaults:
       run:
@@ -41,9 +40,16 @@ jobs:
 
       - name: Add MSYS2 UCRT64 toolchain to PATH
         run: |
-          if (-not (Test-Path 'C:\msys64\ucrt64\bin\gcc.exe')) { throw 'MSYS2 UCRT64 gcc not found' }
-          Add-Content -Path $env:GITHUB_PATH -Value 'C:\msys64\ucrt64\bin'
-          & 'C:\msys64\ucrt64\bin\gcc.exe' --version | Select-Object -First 1
+          $bin = 'C:\msys64\ucrt64\bin'
+          $gcc = @("$bin\gcc.exe", "$bin\x86_64-w64-mingw32-gcc.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $gcc) {
+            if (Test-Path $bin) { Get-ChildItem $bin -Filter '*gcc*' | ForEach-Object { Write-Host $_.Name } }
+            throw "MSYS2 UCRT64 gcc not found in $bin"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+          Add-Content -Path $env:GITHUB_ENV -Value "LEAN_CC=$gcc"
+          Add-Content -Path $env:GITHUB_ENV -Value "CC=$gcc"
+          & $gcc --version | Select-Object -First 1
 
       - name: Prepare dependencies and build raylib
         run: ./scripts/windows/setup.ps1
