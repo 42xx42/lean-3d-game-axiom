@@ -108,8 +108,19 @@ def decodeSave (bytes : ByteArray) : Option (World × Player) := do
   else none
 
 def saveDirectory : IO System.FilePath := do
-  let home ← IO.getEnv "HOME"
-  return System.FilePath.mk ((home.getD ".") ++ "/Library/Application Support/Axiom")
+  if System.Platform.isWindows then
+    -- %APPDATA%\Axiom on Windows; fall back to the profile directory when
+    -- the variable is missing (e.g. service contexts).
+    let base ← match ← IO.getEnv "APPDATA" with
+      | some dir => pure dir
+      | none =>
+        match ← IO.getEnv "USERPROFILE" with
+        | some dir => pure (dir ++ "/AppData/Roaming")
+        | none => pure "."
+    return System.FilePath.mk (base ++ "/Axiom")
+  else
+    let home ← IO.getEnv "HOME"
+    return System.FilePath.mk ((home.getD ".") ++ "/Library/Application Support/Axiom")
 
 def savePath : IO System.FilePath := do
   return (← saveDirectory) / "first-light.axm"

@@ -4,6 +4,7 @@ build/
 
 # Native release artifacts
 dist/
+dist-windows/
 *.app/
 *.dSYM/
 *.zip

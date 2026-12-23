@@ -71,6 +71,37 @@ The first setup builds the pinned Raylib source, including Axiom's small macOS
 Retina resize fix, and can take several minutes.
 Afterwards, `./scripts/run.sh` launches the game.
 
+### From source (Windows)
+
+You need Windows 10/11 x64, [Lean 4 via `elan`](https://leanprover-community.github.io/install/windows.html),
+and a MinGW-w64 GCC toolchain. The scripts look for `gcc` on `PATH` (or
+`LEAN_CC`); [w64devkit](https://github.com/skeeto/w64devkit/releases) is the
+tested choice and also bundles `cmake` and `ninja`. MSYS2 UCRT64 GCC works too.
+
+From a PowerShell prompt in the repository root:
+
+```powershell
+pwsh -File .\scripts\windows\setup.ps1    # fetch dependencies, build raylib
+pwsh -File .\scripts\windows\build.ps1    # build axiom.exe and axiom_tests.exe
+pwsh -File .\scripts\windows\run.ps1      # launch the game
+pwsh -File .\scripts\windows\test.ps1     # run the acceptance suite
+pwsh -File .\scripts\windows\package.ps1  # stage dist\Axiom-Windows-x64 + zip
+```
+
+Notes:
+
+- `axiom.exe` is statically linked against the Lean runtime, raylib and the C
+  runtime; it needs no DLLs beyond Windows itself.
+- Lean 4 for Windows and raylib use the UCRT. w64devkit's GCC defaults to the
+  legacy MSVCRT, so the scripts pass `-mcrtdll=ucrt` (`AXIOM_WIN_CRT_FLAG`) to
+  every native compile and to the final link. Mixing the two CRTs crashes inside
+  raylib's `TraceLog`.
+- The macOS Retina maximize workaround in `Main.lean` is disabled on Windows.
+- Saves live at `%APPDATA%\Axiom\first-light.axm`. Invalid saves are moved aside
+  rather than overwritten.
+- QA modes (`--qa-title`, `--qa-play`, `--qa-interact`, `--qa-perf`, ...) write
+  screenshots and metrics to `%TEMP%\axiom-qa` instead of `/tmp`.
+
 ## Explore the code
 
 | File | Responsibility |
