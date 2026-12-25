@@ -59,7 +59,7 @@ def validVoxelIds (voxels : ByteArray) : Bool := Id.run do
   return true
 
 def encodeSave (world : World) (player : Player) : ByteArray := Id.run do
-  let mut bytes := ByteArray.emptyWithCapacity (saveHeaderSize + world.voxels.size + 4)
+  let mut bytes := ByteArray.mkEmpty (saveHeaderSize + world.voxels.size + 4)
   bytes := bytes.push 65 |>.push 88 |>.push 77 |>.push 49 -- AXM1
   bytes := pushU32 bytes saveVersion
   bytes := pushU32 bytes (UInt32.ofNat worldWidth)

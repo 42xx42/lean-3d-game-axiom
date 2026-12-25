@@ -95,7 +95,7 @@ def World.setI (world : World) (x y z : Int) (block : UInt8) : World :=
   else world.set x.toNat y.toNat z.toNat block
 
 def emptyVoxels : ByteArray := Id.run do
-  let mut voxels := ByteArray.emptyWithCapacity worldVolume
+  let mut voxels := ByteArray.mkEmpty worldVolume
   for _ in [0:worldVolume] do
     voxels := voxels.push Block.air
   return voxels

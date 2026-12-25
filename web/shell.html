@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Axiom: First Light — Lean 4 in the browser</title>
+  <meta name="description" content="A first-person voxel game written in Lean 4 and compiled to WebAssembly.">
+  <style>
+    html, body { margin: 0; height: 100%; background: #070c12; overflow: hidden; color: #ffeeca;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    #canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; background: #000; outline: none; }
+    #overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px; text-align: center;
+      background: radial-gradient(circle at 50% 32%, #16283f 0%, #070c12 72%);
+      transition: opacity .7s ease; }
+    #overlay.hidden { opacity: 0; pointer-events: none; }
+    #overlay h1 { margin: 0; font-size: clamp(26px, 5vw, 48px); font-weight: 600; letter-spacing: .2em;
+      color: #ffeeca; text-shadow: 0 2px 28px rgba(255, 190, 104, .35); }
+    #overlay .sub { margin: 0; color: #c2d7d8; font-size: 15px; letter-spacing: .05em; }
+    #bar { width: min(320px, 60vw); height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .12); }
+    #bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #e0a056, #ffd98a); transition: width .2s ease; }
+    #note { margin: 0; max-width: 560px; padding: 0 20px; color: #8ea4ab; font-size: 12.5px; line-height: 1.7; }
+    #error { display: none; max-width: 620px; padding: 0 24px; color: #ffb4a8; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+
+  <div id="overlay">
+    <h1>AXIOM: FIRST LIGHT</h1>
+    <p class="sub" id="status">Waking the island…</p>
+    <div id="bar"><div id="progress"></div></div>
+    <p id="note">A first-person voxel world written in Lean 4 and compiled to WebAssembly.<br>
+      Click the page to capture the mouse · WASD move · Space jump · F fly · Esc pause</p>
+    <p id="error"></p>
+  </div>
+
+  <script src="coi-serviceworker.js"></script>
+  <script>
+    // ------------------------------------------------------------------
+    // Save persistence. Lean's IO.FS lives in Emscripten's in-memory FS,
+    // which disappears on reload. Mirror the save file to localStorage.
+    // ------------------------------------------------------------------
+    (function () {
+      var KEY = 'axiom.first-light.axm';
+      var SAVE_DIR = '/Library/Application Support/Axiom';
+      var SAVE_PATH = SAVE_DIR + '/first-light.axm';
+
+      function b64ToBytes(b64) {
+        var s = atob(b64);
+        var out = new Uint8Array(s.length);
+        for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+        return out;
+      }
+      function bytesToB64(u8) {
+        var s = '';
+        var chunk = 0x8000;
+        for (var i = 0; i < u8.length; i += chunk) {
+          s += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+        }
+        return btoa(s);
+      }
+      function fs() { return (window.Module && Module.FS) || (typeof FS !== 'undefined' ? FS : null); }
+
+      function restore() {
+        var F = fs();
+        if (!F) return;
+        try {
+          var b64 = localStorage.getItem(KEY);
+          if (!b64) return;
+          try { F.mkdirTree(SAVE_DIR); } catch (e) {}
+          F.writeFile(SAVE_PATH, b64ToBytes(b64));
+          console.log('[axiom] restored save from localStorage (' + b64.length + ' base64 chars)');
+        } catch (e) {
+          console.warn('[axiom] could not restore save', e);
+        }
+      }
+
+      function persist() {
+        var F = fs();
+        if (!F || !F.analyzePath) return;
+        try {
+          if (!F.analyzePath(SAVE_PATH).exists) return;
+          var data = F.readFile(SAVE_PATH);
+          var b64 = bytesToB64(data);
+          if (localStorage.getItem(KEY) !== b64) {
+            localStorage.setItem(KEY, b64);
+            console.log('[axiom] save mirrored to localStorage (' + data.length + ' bytes)');
+          }
+        } catch (e) {
+          console.warn('[axiom] could not persist save', e);
+        }
+      }
+
+      window.__axiomRestoreSave = restore;
+      window.__axiomPersistSave = persist;
+      setInterval(function () { if (window.Module && Module.calledRun) persist(); }, 2000);
+      window.addEventListener('pagehide', persist);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') persist();
+      });
+    })();
+
+    // ------------------------------------------------------------------
+    // Emscripten Module hooks
+    // ------------------------------------------------------------------
+    var overlay = document.getElementById('overlay');
+    var statusEl = document.getElementById('status');
+    var progressEl = document.getElementById('progress');
+    var errorEl = document.getElementById('error');
+
+    function fail(message) {
+      overlay.classList.remove('hidden');
+      statusEl.textContent = 'The island failed to load.';
+      errorEl.style.display = 'block';
+      errorEl.textContent = message;
+    }
+
+    var Module = {
+      canvas: document.getElementById('canvas'),
+      print: function (text) { console.log(text); },
+      printErr: function (text) {
+        console.warn(text);
+        if (/abort|RuntimeError|SharedArrayBuffer|pthread/i.test(String(text))) {
+          errorEl.style.display = 'block';
+          errorEl.textContent = String(text);
+        }
+      },
+      setStatus: function (text) {
+        if (text) statusEl.textContent = text;
+      },
+      onProgress: function (p) {
+        if (p && p.total > 0) progressEl.style.width = Math.round(100 * p.loaded / p.total) + '%';
+      },
+      onRuntimeInitialized: function () {
+        progressEl.style.width = '100%';
+        try { window.__axiomRestoreSave(); } catch (e) { console.warn(e); }
+        var frames = 0;
+        (function waitForGame() {
+          if (window.Module && Module.calledRun) {
+            frames++;
+            if (frames > 2) {
+              statusEl.textContent = 'Ready';
+              setTimeout(function () { overlay.classList.add('hidden'); }, 250);
+              return;
+            }
+          }
+          setTimeout(waitForGame, 120);
+        })();
+      }
+    };
+    window.onerror = function (msg) {
+      if (/SharedArrayBuffer|cross-origin/i.test(String(msg))) {
+        fail('This page needs cross-origin isolation for WebAssembly threads.\n' +
+             'Reload once (the service worker installs it), or serve with COOP/COEP headers.');
+      }
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

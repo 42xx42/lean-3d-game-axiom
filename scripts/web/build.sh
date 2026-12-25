@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Builds the browser (WebAssembly) version of Axiom into dist-web/.
+#
+# Requirements:
+#   - Lean 4.15.0 via elan (pinned in lean-toolchain)
+#   - Emscripten SDK 3.1.44 (emcc / emcmake on PATH) -- the version the Lean
+#     4.15.0 wasm32 runtime libraries were built with
+#   - the Lean 4.15.0 wasm32 toolchain unpacked somewhere, pointed to by
+#     $LEAN_WASM_TOOLCHAIN (contains include/ and lib/lean/)
+#   - cmake, ninja, curl, tar
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+ROOT="$PWD"
+
+RAYLIB_COMMIT="a145779e215772cbcbb7d68e74fdf927264facc1"
+RAYLIB_DIR="$ROOT/.lake/packages/raylib/raylib"
+DIST="$ROOT/dist-web"
+
+: "${LEAN_WASM_TOOLCHAIN:?set LEAN_WASM_TOOLCHAIN to the unpacked lean-4.15.0-linux_wasm32 directory}"
+if [ ! -f "$LEAN_WASM_TOOLCHAIN/lib/lean/libInit.a" ]; then
+  echo "error: $LEAN_WASM_TOOLCHAIN does not look like the Lean wasm32 toolchain" >&2
+  exit 1
+fi
+
+echo "==> toolchain"
+emcc --version | head -1
+cmake --version | head -1
+lake --version | head -1
+echo "    wasm runtime: $LEAN_WASM_TOOLCHAIN"
+
+# 1. Lake dependencies (the manifest pins Raylib.lean 52f0a27 and friends).
+if [ ! -f .lake/packages/raylib/lakefile.lean ]; then
+  echo "==> fetching Lake dependencies"
+  lake update
+fi
+
+# 2. Pinned raylib source.
+if [ ! -f "$RAYLIB_DIR/src/raylib.h" ]; then
+  echo "==> fetching raylib $RAYLIB_COMMIT"
+  mkdir -p "$RAYLIB_DIR"
+  if ! git -C .lake/packages/raylib submodule update --init --force raylib 2>/dev/null || [ ! -f "$RAYLIB_DIR/src/raylib.h" ]; then
+    curl -sSL --retry 4 --retry-all-errors -o /tmp/raylib.tar.gz \
+      "https://codeload.github.com/raysan5/raylib/tar.gz/$RAYLIB_COMMIT"
+    tar -xzf /tmp/raylib.tar.gz -C "$RAYLIB_DIR" --strip-components=1
+  fi
+fi
+
+# 3. raylib for the web (static WebAssembly library).
+echo "==> building raylib (PLATFORM=Web)"
+emcmake cmake -S "$RAYLIB_DIR" -B "$RAYLIB_DIR/build" -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_EXAMPLES=OFF \
+  -DCUSTOMIZE_BUILD=ON \
+  -DWITH_PIC=ON \
+  -DPLATFORM=Web \
+  -DCMAKE_C_FLAGS="-pthread"
+cmake --build "$RAYLIB_DIR/build"
+
+# 4. Lean -> portable C (the same C the native build compiles; emcc compiles it
+#    for wasm32 and links it against the prebuilt wasm32 runtime).
+echo "==> compiling Lean to C"
+lake build Main
+
+# 5. Link the whole game with Emscripten.
+echo "==> linking with emcc"
+mkdir -p "$DIST"
+
+mapfile -t LEAN_C < <(find .lake/build/ir .lake/packages/*/.lake/build/ir -name '*.c' 2>/dev/null | sort)
+RAYLIB_FFI_C=(
+  .lake/packages/raylib/src/native/structures.c
+  .lake/packages/raylib/src/native/functions.c
+  .lake/packages/raylib/src/native/callbacks.c
+  .lake/packages/raylib/src/native/raymath.c
+  .lake/packages/raylib/src/native/glfw.c
+)
+mapfile -t POD_FFI_C < <(ls .lake/packages/pod/src/native/*.c)
+
+echo "    ${#LEAN_C[@]} Lean C files, ${#RAYLIB_FFI_C[@]} raylib FFI files, ${#POD_FFI_C[@]} Pod FFI files"
+
+emcc -o "$DIST/index.html" \
+  -O1 -flto -fwasm-exceptions -pthread \
+  -sUSE_GLFW=3 \
+  -sASYNCIFY \
+  -sALLOW_MEMORY_GROWTH=1 \
+  -sPTHREAD_POOL_SIZE=2 \
+  -sSTACK_SIZE=8388608 \
+  -sFORCE_FILESYSTEM=1 \
+  -sEXPORTED_RUNTIME_METHODS=FS \
+  -sASSERTIONS=1 \
+  -I"$LEAN_WASM_TOOLCHAIN/include" \
+  -I.lake/packages/raylib/src/native/include \
+  -I.lake/packages/pod/src/native/include \
+  -I"$RAYLIB_DIR/build/raylib/include" \
+  -I"$RAYLIB_DIR/src/external/glfw/include" \
+  --shell-file "$ROOT/web/shell.html" \
+  "${LEAN_C[@]}" "${RAYLIB_FFI_C[@]}" "${POD_FFI_C[@]}" \
+  -L"$LEAN_WASM_TOOLCHAIN/lib/lean" \
+  -L"$RAYLIB_DIR/build/raylib" \
+  -lInit -lLean -lleancpp -lleanrt -lStd -lraylib
+
+# 6. Static assets that live next to the generated index.html/index.js/index.wasm.
+cp "$ROOT/web/coi-serviceworker.js" "$DIST/coi-serviceworker.js"
+cp "$ROOT/web/COI-SERVICEWORKER-LICENSE.txt" "$DIST/COI-SERVICEWORKER-LICENSE.txt"
+cp "$ROOT/LICENSE" "$DIST/LICENSE-Axiom.txt"
+
+echo "==> web bundle:"
+ls -la "$DIST"

@@ -102,7 +102,7 @@ def buildSectionCpu (world : World) (sectionX sectionY sectionZ : Nat) : MeshCpu
     |>.push (bits >>> 24).toUInt8
 
 def floatArrayBytes (values : Array Float32) : ByteArray := Id.run do
-  let mut bytes := ByteArray.emptyWithCapacity (values.size * 4)
+  let mut bytes := ByteArray.mkEmpty (values.size * 4)
   for value in values do
     bytes := pushFloatBytes bytes value
   return bytes
