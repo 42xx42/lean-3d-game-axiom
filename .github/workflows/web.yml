@@ -26,8 +26,11 @@ jobs:
           test: false
           use-mathlib-cache: false
 
-      - name: Install zstd
-        run: sudo apt-get update -qq && sudo apt-get install -y zstd
+      - name: Install zstd and OpenGL headers
+        # zstd unpacks the Lean wasm32 toolchain; libgl-dev provides GL/gl.h,
+        # which GLFW's header pulls in when Lake compiles Raylib.lean's native
+        # FFI shims (not used by the web link itself).
+        run: sudo apt-get update -qq && sudo apt-get install -y zstd libgl-dev
 
       - name: Set up Emscripten 3.1.44
         uses: mymindstorm/setup-emsdk@v14
