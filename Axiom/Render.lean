@@ -3,6 +3,7 @@ import Axiom.Physics
 import Raylib
 
 open Raymath
+open Pod (Float32)
 
 namespace Axiom
 

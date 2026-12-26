@@ -2,6 +2,7 @@ import Axiom.World
 import Raymath
 
 open Raymath
+open Pod (Float32)
 
 namespace Axiom
 

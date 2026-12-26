@@ -2,6 +2,7 @@ import Axiom
 
 open Axiom
 open Raymath
+open Pod (Float32)
 
 def check (label : String) (condition : Bool) : IO Unit := do
   if condition then

@@ -1,3 +1,5 @@
+import Axiom.Compat
+
 namespace Axiom
 
 def worldWidth : Nat := 96

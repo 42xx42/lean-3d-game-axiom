@@ -2,6 +2,8 @@ import Axiom.World
 import Raylib
 import Pod
 
+open Pod (Float32)
+
 namespace Axiom
 
 @[inline] def audioPushU16 (bytes : ByteArray) (value : UInt16) : ByteArray :=

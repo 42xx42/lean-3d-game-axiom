@@ -1,6 +1,7 @@
 import Axiom.Physics
 
 open Raymath
+open Pod (Float32)
 
 namespace Axiom
 
@@ -120,7 +121,14 @@ def saveDirectory : IO System.FilePath := do
     return System.FilePath.mk (base ++ "/Axiom")
   else
     let home ← IO.getEnv "HOME"
-    return System.FilePath.mk ((home.getD ".") ++ "/Library/Application Support/Axiom")
+    -- In the WebAssembly build Emscripten leaves HOME unset or points it at a
+    -- throwaway `/home/web_user`; the browser shell mirrors the save file at a
+    -- fixed path in the in-memory filesystem instead.
+    let base := home.getD ""
+    if base == "" || base == "/home/web_user" then
+      return System.FilePath.mk "/Library/Application Support/Axiom"
+    else
+      return System.FilePath.mk (base ++ "/Library/Application Support/Axiom")
 
 def savePath : IO System.FilePath := do
   return (← saveDirectory) / "first-light.axm"

@@ -1,8 +1,10 @@
 import Axiom.World
 import Raylib
 import Pod
+import Raymath
 
 open Raymath
+open Pod (Float32)
 
 namespace Axiom
 
@@ -142,7 +144,7 @@ structure GpuWorld where
   sections : Array (Option Raylib.Mesh)
 
 def buildGpuWorld (ctx : Raylib.Context) (world : World) : IO GpuWorld := do
-  let mut sections : Array (Option Raylib.Mesh) := Array.replicate totalSections none
+  let mut sections : Array (Option Raylib.Mesh) := (List.replicate totalSections none).toArray
   for sx in [0:sectionCountX] do
     for sy in [0:sectionCountY] do
       for sz in [0:sectionCountZ] do

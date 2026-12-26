@@ -2,6 +2,7 @@ import Axiom
 
 open Raymath
 open Axiom
+open Pod (Float32)
 
 inductive Screen where
   | title
