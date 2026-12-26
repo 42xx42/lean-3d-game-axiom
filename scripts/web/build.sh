@@ -15,6 +15,10 @@ ROOT="$PWD"
 
 RAYLIB_COMMIT="a145779e215772cbcbb7d68e74fdf927264facc1"
 RAYLIB_DIR="$ROOT/.lake/packages/raylib/raylib"
+# raylib for the browser lives in its own build directory: Lake builds the
+# native raylib (for Raylib.lean's FFI shims) in $RAYLIB_DIR/build and would
+# otherwise overwrite the wasm library.
+WEB_BUILD="$ROOT/.lake/web/raylib-build"
 DIST="$ROOT/dist-web"
 
 : "${LEAN_WASM_TOOLCHAIN:?set LEAN_WASM_TOOLCHAIN to the unpacked lean-4.15.0-linux_wasm32 directory}"
@@ -28,6 +32,7 @@ emcc --version | head -1
 cmake --version | head -1
 lake --version | head -1
 echo "    wasm runtime: $LEAN_WASM_TOOLCHAIN"
+echo "    wasm runtime libs: $(ls "$LEAN_WASM_TOOLCHAIN/lib/lean" | tr '\n' ' ')"
 
 # 1. Lake dependencies (the manifest pins Raylib.lean 52f0a27 and friends).
 if [ ! -f .lake/packages/raylib/lakefile.lean ]; then
@@ -48,14 +53,14 @@ fi
 
 # 3. raylib for the web (static WebAssembly library).
 echo "==> building raylib (PLATFORM=Web)"
-emcmake cmake -S "$RAYLIB_DIR" -B "$RAYLIB_DIR/build" -G Ninja \
+emcmake cmake -S "$RAYLIB_DIR" -B "$WEB_BUILD" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_EXAMPLES=OFF \
   -DCUSTOMIZE_BUILD=ON \
   -DWITH_PIC=ON \
   -DPLATFORM=Web \
   -DCMAKE_C_FLAGS="-pthread"
-cmake --build "$RAYLIB_DIR/build"
+cmake --build "$WEB_BUILD"
 
 # 4. Lean -> portable C (the same C the native build compiles; emcc compiles it
 #    for wasm32 and links it against the prebuilt wasm32 runtime).
@@ -78,8 +83,14 @@ mapfile -t POD_FFI_C < <(ls .lake/packages/pod/src/native/*.c)
 
 echo "    ${#LEAN_C[@]} Lean C files, ${#RAYLIB_FFI_C[@]} raylib FFI files, ${#POD_FFI_C[@]} Pod FFI files"
 
+# Flags follow Raylib.lean's own web build (`lake buildWeb`): the Lean wasm32
+# runtime is prebuilt with -pthread and Asyncify is required for raylib's
+# synchronous web loop (WindowShouldClose yields with emscripten_sleep).
+# -fwasm-exceptions is deliberately not passed here: the game's generated C
+# has no exception handling of its own, and Asyncify is incompatible with it.
 emcc -o "$DIST/index.html" \
-  -O1 -flto -fwasm-exceptions -pthread \
+  -O1 -flto -pthread \
+  -sMAIN_MODULE=1 \
   -sUSE_GLFW=3 \
   -sASYNCIFY \
   -sALLOW_MEMORY_GROWTH=1 \
@@ -91,12 +102,13 @@ emcc -o "$DIST/index.html" \
   -I"$LEAN_WASM_TOOLCHAIN/include" \
   -I.lake/packages/raylib/src/native/include \
   -I.lake/packages/pod/src/native/include \
-  -I"$RAYLIB_DIR/build/raylib/include" \
+  -I"$WEB_BUILD/raylib/include" \
   -I"$RAYLIB_DIR/src/external/glfw/include" \
   --shell-file "$ROOT/web/shell.html" \
   "${LEAN_C[@]}" "${RAYLIB_FFI_C[@]}" "${POD_FFI_C[@]}" \
+  "$ROOT/web/uv_stubs.c" \
   -L"$LEAN_WASM_TOOLCHAIN/lib/lean" \
-  -L"$RAYLIB_DIR/build/raylib" \
+  -L"$WEB_BUILD/raylib" \
   -lInit -lLean -lleancpp -lleanrt -lStd -lraylib
 
 # 6. Static assets that live next to the generated index.html/index.js/index.wasm.
