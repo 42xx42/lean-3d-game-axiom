@@ -62,6 +62,14 @@ emcmake cmake -S "$RAYLIB_DIR" -B "$WEB_BUILD" -G Ninja \
   -DCMAKE_C_FLAGS="-pthread"
 cmake --build "$WEB_BUILD"
 
+# Raylib.lean is required with `raylib custom`, so it does not build raylib
+# itself; it only expects the public headers in $RAYLIB_DIR/build/raylib/include
+# when it compiles its native FFI shims with clang. Those shims are needed to
+# elaborate/compile the Lean bindings (the web link uses the wasm raylib built
+# above), and the headers are the same for every platform.
+mkdir -p "$RAYLIB_DIR/build/raylib/include"
+cp "$WEB_BUILD/raylib/include/"*.h "$RAYLIB_DIR/build/raylib/include/"
+
 # 4. Lean -> portable C (the same C the native build compiles; emcc compiles it
 #    for wasm32 and links it against the prebuilt wasm32 runtime).
 echo "==> compiling Lean to C"
