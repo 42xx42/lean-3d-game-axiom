@@ -56,7 +56,11 @@ fi
 # asserts (PThread.currentProxiedOperationCallerThread) when called on the
 # main thread of a pthreads build. raylib registers all of its browser input
 # callbacks that way, so pin them to the main browser thread explicitly.
-echo "==> patching raylib web platform callbacks (Emscripten 3.1.44 + pthreads)"
+#
+# Also drop the per-call warning from raylib's web GetWindowScaleDPI stub: the
+# HUD layout asks for the scale several times per frame, which would otherwise
+# flood the browser console (and slow the frame down) at 60 fps.
+echo "==> patching raylib web platform (callbacks, GetWindowScaleDPI warning)"
 python3 - "$RAYLIB_DIR/src/platforms/rcore_web.c" <<'PY'
 import io, re, sys
 path = sys.argv[1]
@@ -65,7 +69,9 @@ patched, count = re.subn(
     r"emscripten_set_(\w+?)_callback\(([^;]*?)\);",
     r"emscripten_set_\1_callback_on_thread(\2, EM_CALLBACK_THREAD_CONTEXT_MAIN_BROWSER_THREAD);",
     src)
-if count:
+patched = patched.replace(
+    '    TRACELOG(LOG_WARNING, "GetWindowScaleDPI() not implemented on target platform");\n', "")
+if patched != src:
     io.open(path, "w", encoding="utf-8", newline="\n").write(patched)
 print(f"    patched {count} callback registrations")
 PY
