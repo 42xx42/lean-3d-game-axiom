@@ -94,11 +94,13 @@ echo "    ${#LEAN_C[@]} Lean C files, ${#RAYLIB_FFI_C[@]} raylib FFI files, ${#P
 # Flags follow Raylib.lean's own web build (`lake buildWeb`): the Lean wasm32
 # runtime is prebuilt with -pthread and Asyncify is required for raylib's
 # synchronous web loop (WindowShouldClose yields with emscripten_sleep).
-# -fwasm-exceptions is deliberately not passed here: the game's generated C
+# -flto and -sMAIN_MODULE=1 are left out on purpose: without them the link is
+# much lighter (each C file is compiled separately instead of one huge LTO
+# link) and avoids the experimental MAIN_MODULE + pthreads combination.
+# -fwasm-exceptions is deliberately not passed either: the game's generated C
 # has no exception handling of its own, and Asyncify is incompatible with it.
 emcc -o "$DIST/index.html" \
-  -O1 -flto -pthread \
-  -sMAIN_MODULE=1 \
+  -O1 -pthread \
   -sUSE_GLFW=3 \
   -sASYNCIFY \
   -sALLOW_MEMORY_GROWTH=1 \
