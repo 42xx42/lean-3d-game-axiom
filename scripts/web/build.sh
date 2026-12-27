@@ -51,6 +51,25 @@ if [ ! -f "$RAYLIB_DIR/src/raylib.h" ]; then
   fi
 fi
 
+# 2b. Emscripten 3.1.44 + pthreads: the plain emscripten_set_*_callback()
+# helpers register the callback on the "calling thread" context, whose JS glue
+# asserts (PThread.currentProxiedOperationCallerThread) when called on the
+# main thread of a pthreads build. raylib registers all of its browser input
+# callbacks that way, so pin them to the main browser thread explicitly.
+echo "==> patching raylib web platform callbacks (Emscripten 3.1.44 + pthreads)"
+python3 - "$RAYLIB_DIR/src/platforms/rcore_web.c" <<'PY'
+import io, re, sys
+path = sys.argv[1]
+src = io.open(path, encoding="utf-8").read()
+patched, count = re.subn(
+    r"emscripten_set_(\w+?)_callback\(([^;]*?)\);",
+    r"emscripten_set_\1_callback_on_thread(\2, EM_CALLBACK_THREAD_CONTEXT_MAIN_BROWSER_THREAD);",
+    src)
+if count:
+    io.open(path, "w", encoding="utf-8", newline="\n").write(patched)
+print(f"    patched {count} callback registrations")
+PY
+
 # 3. raylib for the web (static WebAssembly library).
 echo "==> building raylib (PLATFORM=Web)"
 emcmake cmake -S "$RAYLIB_DIR" -B "$WEB_BUILD" -G Ninja \
