@@ -99,10 +99,17 @@ echo "    ${#LEAN_C[@]} Lean C files, ${#RAYLIB_FFI_C[@]} raylib FFI files, ${#P
 # link) and avoids the experimental MAIN_MODULE + pthreads combination.
 # -fwasm-exceptions is deliberately not passed either: the game's generated C
 # has no exception handling of its own, and Asyncify is incompatible with it.
+# ASYNCIFY_IGNORE_INDIRECT=1: the only suspending call (raylib's
+# WindowShouldClose -> emscripten_sleep) is reached from main() purely through
+# direct C calls (main -> _lean_main -> l_Main_main -> ... -> WindowShouldClose).
+# Without this flag binaryen has to assume every address-taken function can
+# suspend, instruments nearly the whole Lean runtime and exhausts the runner's
+# memory; with it only the handful of functions on that chain are instrumented.
 emcc -o "$DIST/index.html" \
   -O1 -pthread \
   -sUSE_GLFW=3 \
   -sASYNCIFY \
+  -sASYNCIFY_IGNORE_INDIRECT=1 \
   -sALLOW_MEMORY_GROWTH=1 \
   -sPTHREAD_POOL_SIZE=2 \
   -sSTACK_SIZE=8388608 \
