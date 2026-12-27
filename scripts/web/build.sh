@@ -115,6 +115,7 @@ emcc -o "$DIST/index.html" \
   --shell-file "$ROOT/web/shell.html" \
   "${LEAN_C[@]}" "${RAYLIB_FFI_C[@]}" "${POD_FFI_C[@]}" \
   "$ROOT/web/uv_stubs.c" \
+  "$ROOT/web/glfw_shim.c" \
   -L"$LEAN_WASM_TOOLCHAIN/lib/lean" \
   -L"$WEB_BUILD/raylib" \
   -lInit -lLean -lleancpp -lleanrt -lStd -lraylib
