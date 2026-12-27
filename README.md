@@ -42,6 +42,37 @@ wrapped around an engine written in another language.
 First Light is intentionally compact: there is no crafting, combat,
 multiplayer, or infinite terrain.
 
+## Play in the browser (WebAssembly)
+
+This branch also builds Axiom as a WebAssembly app for desktop browsers:
+
+**https://42xx42.github.io/lean-3d-game-axiom/**
+
+- On first visit the page installs a small service worker so the browser enables
+  cross-origin isolation (required by the Lean runtime's threads) and reloads
+  itself once. After that, click **BEGIN** (or press Enter) to play.
+- The build is ~86 MB of WebAssembly, so the first load takes a moment; it is
+  cached afterwards.
+- Saves live in the browser's `localStorage` (mirrored from the in-memory
+  Emscripten filesystem), so a reload shows **CONTINUE**.
+- Needs a browser with WebGL2, `SharedArrayBuffer` and WASM threads (current
+  Chrome, Edge, Firefox, Safari). The web build pins Lean 4.15.0 and the
+  Raylib.lean `web`-era revision, because Lean 4.20 has no `wasm32` runtime
+  release.
+
+To build it yourself (Linux or macOS, or CI):
+
+```bash
+# needs emsdk 3.1.44, cmake, ninja, python3, and the Lean 4.15.0 wasm32 runtime:
+#   https://github.com/leanprover/lean4/releases/download/v4.15.0/lean-4.15.0-linux_wasm32.tar.zst
+export LEAN_WASM_TOOLCHAIN=/path/to/lean-4.15.0-linux_wasm32
+bash scripts/web/build.sh
+# output: dist-web/ (serve over HTTP(S), e.g. `python3 -m http.server -d dist-web`)
+```
+
+The GitHub Actions workflow `.github/workflows/web.yml` runs this build and
+deploys `dist-web/` to GitHub Pages on every push to the `web` branch.
+
 ## Run it
 
 ### Downloaded release
