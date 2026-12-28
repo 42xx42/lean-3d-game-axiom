@@ -11,6 +11,7 @@ in `lake-manifest.json`.
 | [raylib](https://github.com/raysan5/raylib) | Windowing, input, GPU and audio platform layer | Zlib |
 | [lean-pod](https://github.com/KislyjKisel/lean-pod) | Packed native byte views | BSD-3-Clause |
 | [LSpec](https://github.com/argumentcomputer/LSpec) | Transitive Lean test dependency | MIT |
+| [Noto Sans SC](https://github.com/notofonts/noto-cjk) | UI font (subset embedded in `assets/ui-font.ttf`) | OFL-1.1 |
 
 The release packaging script places the complete license text for every
 dependency in `Axiom.app/Contents/Resources/Licenses`. Those texts remain the
@@ -18,4 +19,6 @@ authoritative terms for their respective components.
 
 No third-party textures, models, music or sound samples are distributed. The
 visuals are generated from game data and the sound effects are synthesized at
-runtime by Lean code.
+runtime by Lean code. The only bundled third-party asset is the subset of
+Noto Sans SC used for UI text (including Chinese), whose license text ships
+next to the game as `OFL.txt`.

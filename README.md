@@ -101,6 +101,12 @@ Notes:
   rather than overwritten.
 - QA modes (`--qa-title`, `--qa-play`, `--qa-interact`, `--qa-perf`, ...) write
   screenshots and metrics to `%TEMP%\axiom-qa` instead of `/tmp`.
+- The UI is bilingual: Simplified Chinese by default, press **L** to switch to
+  English. Chinese glyphs come from a 46 KB subset of Noto Sans SC shipped as
+  `assets\ui-font.ttf` next to `Axiom.exe` (OFL-1.1, see `assets\OFL.txt`).
+  If `assets\ui-font.ttf` is missing the game falls back to raylib's ASCII font.
+  `python scripts\ui-font.py path\to\NotoSansSC[wght].ttf` regenerates the
+  subset from the strings in `Axiom\*.lean` and `Main.lean` after UI text changes.
 
 ## Explore the code
 

@@ -71,14 +71,14 @@ def saveGameSafe (world : World) (player : Player) : IO Bool := do
   catch _ =>
     return false
 
-def drawLoading (headline detail : String) : BaseIO Unit := do
+def drawLoading (fonts : UiFonts) (headline detail : String) : BaseIO Unit := do
   Raylib.beginDrawing
   Raylib.clearBackground Raylib.Color.black
   drawSky 0
   let (width, height) ← layoutSize
   Raylib.drawRectangle 0 0 width height (Raylib.Color.fromRgba 10 18 24 128)
-  Raylib.drawText headline 72 (height / 2 - 55) 40 (Raylib.Color.fromRgba 255 238 202 255)
-  Raylib.drawText detail 76 (height / 2 + 5) 18 (Raylib.Color.fromRgba 194 215 216 230)
+  drawUiText fonts headline 72 (height / 2 - 55) 40 (Raylib.Color.fromRgba 255 238 202 255)
+  drawUiText fonts detail 76 (height / 2 + 5) 18 (Raylib.Color.fromRgba 194 215 216 230)
   Raylib.drawRectangle 76 (height / 2 + 52) 280 3 (Raylib.Color.fromRgba 224 160 86 225)
   Raylib.endDrawing
 
@@ -99,7 +99,9 @@ def main (args : List String) : IO Unit := do
   Raylib.setConfigFlags (.windowResizable ||| .vsyncHint ||| .windowHighdpi)
   -- Keep the first window inside a laptop's usable work area. macOS otherwise
   -- clamps an oversized window without synchronizing Raylib's logical size.
-  let ctx ← Raylib.initWindow 1280 760 "AXIOM: FIRST LIGHT — built in Lean 4".toSubstring
+  let ctx ← Raylib.initWindow 1280 760 "AXIOM: FIRST LIGHT — 第一缕光 · Lean 4".toSubstring
+  -- Load the CJK-capable UI font before the first loading frame is drawn.
+  let fonts ← loadUiFonts ctx
   Raylib.setExitKey .null
   Raylib.setTargetFPS 60
   Raylib.setWindowMinSize 960 600
@@ -134,7 +136,8 @@ def main (args : List String) : IO Unit := do
     else envCapture
   let qaPlay := qaPlayArg || qaInteractArg || qaPerfArg || qaWindowArg || envPlay == some "1"
 
-  drawLoading "AXIOM: FIRST LIGHT" "Recovering the island from a proof..."
+  let mut lang : Lang := .zh
+  drawLoading fonts (stringsOf lang).loadingTitle (stringsOf lang).loadingRecover
   let loaded ← loadGame?
   let mut hasSave := loaded.isSome
   let mut world := match loaded with
@@ -151,7 +154,7 @@ def main (args : List String) : IO Unit := do
         if playerCollides world candidate.position then newPlayer world else candidate
       | none => newPlayer world
 
-  drawLoading "BUILDING THE HORIZON" "Lean is meshing every visible face..."
+  drawLoading fonts (stringsOf lang).loadingBuildHeadline (stringsOf lang).loadingBuildDetail
   let visuals ← createVisuals ctx
   let audio ← loadAudioBank ctx
   let mut gpu ← buildGpuWorld ctx world
@@ -197,6 +200,9 @@ def main (args : List String) : IO Unit := do
     if ← Raylib.windowShouldClose then
       let _ ← saveGameSafe world player
       break
+    if ← Raylib.isKeyPressed .l then
+      lang := if lang == .zh then .en else .zh
+      playSound? audio.ui
 
     let meshStep ← processOneMeshJob gpu ctx pendingMeshes
     gpu := meshStep.1
@@ -209,7 +215,7 @@ def main (args : List String) : IO Unit := do
         playSound? audio.ui
         screen := .playing
         Raylib.disableCursor
-        toast := "Welcome to First Light"
+        toast := (stringsOf lang).welcome
         toastUntil := time + 2.2
     | .playing =>
       if ← Raylib.isKeyPressed .escape then
@@ -218,7 +224,7 @@ def main (args : List String) : IO Unit := do
         if ← saveGameSafe world player then
           hasSave := true
         else
-          toast := "Save failed — world remains open"
+          toast := (stringsOf lang).saveFailed
           toastUntil := time + 3
         lastSave := time
       else
@@ -230,7 +236,7 @@ def main (args : List String) : IO Unit := do
         if player.position.y < -8 || player.position.x < -12 || player.position.z < -12 ||
             player.position.x > worldWidth.toFloat32 + 12 || player.position.z > worldDepth.toFloat32 + 12 then
           player := newPlayer world
-          toast := "Returned to first light"
+          toast := (stringsOf lang).returned
           toastUntil := time + 2
 
         hit := raycastVoxel world player.eye player.lookDirection
@@ -240,7 +246,7 @@ def main (args : List String) : IO Unit := do
             for i in [0:Block.palette.size] do
               if Block.palette[i]! == picked then
                 player := { player with selected := i }
-                toast := "Picked " ++ Block.name picked
+                toast := (stringsOf lang).picked ++ Block.name lang picked
                 toastUntil := time + 1.15
         let wantsBreak := ((← Raylib.isMouseButtonDown .left) && time - lastBreak > 0.145) ||
           ((qaInteractArg || qaPerfArg) && qaFrame == 50)
@@ -257,7 +263,7 @@ def main (args : List String) : IO Unit := do
               particles := particles ++ spawnBlockParticles block x y z
                 (time * 1000).toUInt32.toNat 18
               lastBreak := time
-              toast := "Mined " ++ Block.name block
+              toast := (stringsOf lang).mined ++ Block.name lang block
               toastUntil := time + 1.15
 
         let wantsPlace := (← Raylib.isMouseButtonPressed .right) ||
@@ -275,14 +281,14 @@ def main (args : List String) : IO Unit := do
               playSound? audio.placeBlock
               particles := particles ++ spawnBlockParticles block x y z
                 (time * 1000).toUInt32.toNat 10
-              toast := "Placed " ++ Block.name block
+              toast := (stringsOf lang).placed ++ Block.name lang block
               toastUntil := time + 1.15
 
         if time - lastSave > 18 then
           if ← saveGameSafe world player then
             hasSave := true
           else
-            toast := "Autosave failed"
+            toast := (stringsOf lang).autosaveFailed
             toastUntil := time + 3
           lastSave := time
     | .paused =>
@@ -299,11 +305,11 @@ def main (args : List String) : IO Unit := do
             hit := none
             Raylib.enableCursor
           else
-            toast := "Could not save — staying in world"
+            toast := (stringsOf lang).cannotSave
             toastUntil := time + 3
         else if ← Raylib.isKeyPressed .r then
           player := newPlayer world
-          toast := "Returned to first light"
+          toast := (stringsOf lang).returned
           toastUntil := time + 2
 
     particles := updateParticles particles dt
@@ -327,18 +333,18 @@ def main (args : List String) : IO Unit := do
     drawWorldTint time
 
     if qaWindowArg then
-      drawHud player false
-      drawPauseOverlay
+      drawHud fonts player false lang
+      drawPauseOverlay fonts lang
     else
       match screen with
-      | .title => drawTitleOverlay hasSave
+      | .title => drawTitleOverlay fonts hasSave lang
       | .playing =>
-        drawHud player showDebug
-        if time < toastUntil then drawToast toast
+        drawHud fonts player showDebug lang
+        if time < toastUntil then drawToast fonts toast
       | .paused =>
-        drawHud player false
-        drawPauseOverlay
-        if time < toastUntil then drawToast toast
+        drawHud fonts player false lang
+        drawPauseOverlay fonts lang
+        if time < toastUntil then drawToast fonts toast
     qaFrame := qaFrame + 1
     let motionFrame := qaFrame == 60 || qaFrame == 120 || qaFrame == 180 || qaFrame == 240
     let capturePath? :=
