@@ -149,9 +149,15 @@ def collectGlyphs (texts : List String) : Array Char :=
   texts.foldl (fun acc text =>
     text.toList.foldl (fun acc c => if acc.contains c then acc else acc.push c) acc) #[]
 
+/-- Block names are drawn above the hotbar and in toasts; they live in
+`Axiom.World`, so they are added to the glyph set separately. -/
+def blockNameTexts : List String :=
+  (Block.palette.toList ++ [Block.bedrock, Block.air]).flatMap fun block =>
+    [Block.nameEn block, Block.nameZh block]
+
 def uiBodyChars : Array Char :=
   let ascii := (List.range 95).map (fun i => String.mk [Char.ofNat (32 + i)])
-  collectGlyphs (ascii ++ stringsZh.entries ++ stringsEn.entries)
+  collectGlyphs (ascii ++ stringsZh.entries ++ stringsEn.entries ++ blockNameTexts)
 
 def uiDisplayChars : Array Char :=
   collectGlyphs (stringsZh.displayEntries ++ stringsEn.displayEntries)
