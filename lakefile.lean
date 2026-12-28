@@ -63,7 +63,12 @@ def platformLinkArgs : Array String :=
     -- release zip. Link Lean's static libgmp.a instead so the exe stays
     -- self-contained. w64devkit has no GMP at all and already links the
     -- static archive.
-    ++ (if windowsIsW64devkit then #[] else #["-Wl,-Bstatic", "-lgmp", "-Wl,-Bdynamic"])
+    -- `--whole-archive` forces every member of libgmp.a to be linked here (the
+    -- Lean libraries that need GMP come later on the link line, so a plain
+    -- -lgmp at this position would pull nothing and the trailing -lgmp would
+    -- pick MSYS2's import library instead).
+    ++ (if windowsIsW64devkit then #[]
+        else #["-Wl,-Bstatic", "-Wl,--whole-archive", "-lgmp", "-Wl,--no-whole-archive", "-Wl,-Bdynamic"])
     ++ #[
       "-L.lake/packages/raylib/raylib/build/raylib",
       "-lraylib",
