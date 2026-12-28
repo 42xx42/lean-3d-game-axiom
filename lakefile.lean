@@ -58,6 +58,12 @@ def leanSystemLibDir := run_io
 def platformLinkArgs : Array String :=
   if isWindows then
     (if windowsCrtFlag.isEmpty then #[] else #[windowsCrtFlag])
+    -- MSYS2's UCRT64 toolchain provides an import library for libgmp-10.dll,
+    -- which would make Axiom.exe depend on a DLL that is not part of the
+    -- release zip. Link Lean's static libgmp.a instead so the exe stays
+    -- self-contained. w64devkit has no GMP at all and already links the
+    -- static archive.
+    ++ (if windowsIsW64devkit then #[] else #["-Wl,-Bstatic", "-lgmp", "-Wl,-Bdynamic"])
     ++ #[
       "-L.lake/packages/raylib/raylib/build/raylib",
       "-lraylib",
