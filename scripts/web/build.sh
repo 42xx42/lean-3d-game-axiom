@@ -148,6 +148,7 @@ emcc -o "$DIST/index.html" \
   -I"$WEB_BUILD/raylib/include" \
   -I"$RAYLIB_DIR/src/external/glfw/include" \
   --shell-file "$ROOT/web/shell.html" \
+  --embed-file "$ROOT/assets/ui-font.ttf@/assets/ui-font.ttf" \
   "${LEAN_C[@]}" "${RAYLIB_FFI_C[@]}" "${POD_FFI_C[@]}" \
   "$ROOT/web/uv_stubs.c" \
   "$ROOT/web/glfw_shim.c" \
@@ -159,6 +160,7 @@ emcc -o "$DIST/index.html" \
 cp "$ROOT/web/coi-serviceworker.js" "$DIST/coi-serviceworker.js"
 cp "$ROOT/web/COI-SERVICEWORKER-LICENSE.txt" "$DIST/COI-SERVICEWORKER-LICENSE.txt"
 cp "$ROOT/LICENSE" "$DIST/LICENSE-Axiom.txt"
+cp "$ROOT/assets/OFL.txt" "$DIST/LICENSE-NotoSansSC-OFL.txt"
 
 echo "==> web bundle:"
 ls -la "$DIST"

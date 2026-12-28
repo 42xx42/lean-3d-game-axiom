@@ -4,3 +4,4 @@
 *.icns binary
 *.lean linguist-language=Lean
 *.patch -whitespace
+*.ttf binary

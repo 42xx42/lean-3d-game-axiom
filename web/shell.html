@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Axiom: First Light — Lean 4 in the browser</title>
-  <meta name="description" content="A first-person voxel game written in Lean 4 and compiled to WebAssembly.">
+  <title>Axiom: First Light · 第一缕光 — Lean 4 in the browser</title>
+  <meta name="description" content="A first-person voxel game written in Lean 4 and compiled to WebAssembly. 用 Lean 4 编写、编译为 WebAssembly 的第一人称体素游戏。">
   <style>
     html, body { margin: 0; height: 100%; background: #070c12; overflow: hidden; color: #ffeeca;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
@@ -28,10 +28,11 @@
 
   <div id="overlay">
     <h1>AXIOM: FIRST LIGHT</h1>
-    <p class="sub" id="status">Waking the island…</p>
+    <p class="sub" id="status">正在唤醒岛屿… Waking the island…</p>
     <div id="bar"><div id="progress"></div></div>
-    <p id="note">A first-person voxel world written in Lean 4 and compiled to WebAssembly.<br>
-      Click the page to capture the mouse · WASD move · Space jump · F fly · Esc pause</p>
+    <p id="note">完全用 Lean 4 编写、编译为 WebAssembly 的第一人称体素世界。<br>
+      点击页面捕获鼠标 · WASD 移动 · 空格跳跃 · F 飞行 · Esc 暂停 · L 切换语言<br>
+      A first-person voxel world written in Lean 4 and compiled to WebAssembly.</p>
     <p id="error"></p>
   </div>
 
@@ -111,7 +112,7 @@
 
     function fail(message) {
       overlay.classList.remove('hidden');
-      statusEl.textContent = 'The island failed to load.';
+      statusEl.textContent = '岛屿加载失败 · The island failed to load.';
       errorEl.style.display = 'block';
       errorEl.textContent = message;
     }
@@ -140,7 +141,7 @@
           if (window.Module && Module.calledRun) {
             frames++;
             if (frames > 2) {
-              statusEl.textContent = 'Ready';
+              statusEl.textContent = '准备就绪 · Ready';
               setTimeout(function () { overlay.classList.add('hidden'); }, 250);
               return;
             }
@@ -151,7 +152,9 @@
     };
     window.onerror = function (msg) {
       if (/SharedArrayBuffer|cross-origin/i.test(String(msg))) {
-        fail('This page needs cross-origin isolation for WebAssembly threads.\n' +
+        fail('此页面需要跨源隔离才能运行 WebAssembly 线程。\n' +
+             '请刷新一次（service worker 会自动启用隔离），或使用带 COOP/COEP 响应头的服务器。\n' +
+             'This page needs cross-origin isolation for WebAssembly threads.\n' +
              'Reload once (the service worker installs it), or serve with COOP/COEP headers.');
       }
     };

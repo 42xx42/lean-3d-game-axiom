@@ -26,6 +26,8 @@ try {
     New-Item -ItemType Directory -Force -Path $licenses | Out-Null
 
     Copy-Item -Force (Join-Path $script:AxiomRoot '.lake\build\bin\axiom.exe') (Join-Path $app 'Axiom.exe')
+    Copy-Item -Recurse -Force (Join-Path $script:AxiomRoot 'assets') (Join-Path $app 'assets')
+    Copy-Item -Force (Join-Path $script:AxiomRoot 'assets\OFL.txt') (Join-Path $licenses 'NotoSansSC-OFL.txt')
     Copy-Item -Force (Join-Path $script:AxiomRoot 'LICENSE') (Join-Path $app 'LICENSE-Axiom.txt')
     Copy-Item -Force (Join-Path $script:AxiomRoot 'docs\THIRD_PARTY_NOTICES.md') (Join-Path $app 'THIRD_PARTY_NOTICES.md')
     Copy-Item -Force (Join-Path $script:AxiomRoot '.lake\packages\raylib\LICENSE') (Join-Path $licenses 'Raylib.lean-BSD-3-Clause.txt')

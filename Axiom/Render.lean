@@ -28,6 +28,193 @@ def createVisuals (ctx : Raylib.Context) : BaseIO Visuals := do
 def Visuals.updateUniforms (_visuals : Visuals) (_cameraPosition : Vector3) (_time : Float32) : BaseIO Unit :=
   pure ()
 
+/-! ## Localised UI text
+
+Every player-facing string lives in `Strings`; `stringsOf lang` picks the table
+for the active language. `Strings.entries` also feeds the glyph set rasterised
+into the UI font, so any character that appears in a string is guaranteed to
+have a glyph in the subset font shipped in `assets/ui-font.ttf`. -/
+
+structure Strings where
+  /-- Subtitle under the AXIOM wordmark on the title screen. -/
+  titleSub : String
+  tagline : String
+  beginGame : String
+  continueGame : String
+  langHint : String
+  controlsMove : String
+  controlsLook : String
+  controlsAction : String
+  footer : String
+  pausedTitle : String
+  resumeHint : String
+  saveQuitHint : String
+  respawnHint : String
+  langPauseHint : String
+  autosaveNote : String
+  flightMode : String
+  loadingTitle : String
+  loadingRecover : String
+  loadingBuildHeadline : String
+  loadingBuildDetail : String
+  welcome : String
+  picked : String
+  mined : String
+  placed : String
+  returned : String
+  saveFailed : String
+  autosaveFailed : String
+  cannotSave : String
+
+def stringsZh : Strings := {
+  titleSub := "FIRST LIGHT  ·  第一缕光"
+  tagline := "完全用 Lean 4 编写的体素沙盒"
+  beginGame := "点击 / 回车  开始"
+  continueGame := "点击 / 回车  继续"
+  langHint := "L  语言：中文 / EN"
+  controlsMove := "WASD 移动   SPACE 跳跃   F 飞行"
+  controlsLook := "鼠标 视角   SHIFT 疾跑   1-9 选方块"
+  controlsAction := "左键 挖掘   右键 建造   ESC 暂停"
+  footer := "每一个方块、碰撞与世界规则，都在 Lean 中运行。"
+  pausedTitle := "世界已暂停"
+  resumeHint := "点击 / ESC   返回岛屿"
+  saveQuitHint := "Q     保存并返回标题"
+  respawnHint := "R     在晨曦处重生"
+  langPauseHint := "L     切换语言 / Switch language"
+  autosaveNote := "你的世界会自动保存。"
+  flightMode := "飞行模式"
+  loadingTitle := "AXIOM: FIRST LIGHT"
+  loadingRecover := "正在从证明中恢复岛屿……"
+  loadingBuildHeadline := "正在构建地平线"
+  loadingBuildDetail := "Lean 正在为每个可见面生成网格……"
+  welcome := "欢迎来到第一缕光"
+  picked := "已选取 "
+  mined := "已挖掘 "
+  placed := "已放置 "
+  returned := "已回到最初的晨光"
+  saveFailed := "保存失败 — 世界仍保持打开"
+  autosaveFailed := "自动保存失败"
+  cannotSave := "无法保存 — 留在当前世界"
+}
+
+def stringsEn : Strings := {
+  titleSub := "FIRST LIGHT"
+  tagline := "A voxel sandbox written entirely in Lean 4"
+  beginGame := "CLICK / ENTER  BEGIN"
+  continueGame := "CLICK / ENTER  CONTINUE"
+  langHint := "L  Language: EN / 中文"
+  controlsMove := "WASD move   SPACE jump   F fly"
+  controlsLook := "MOUSE look   SHIFT sprint   1-9 blocks"
+  controlsAction := "LEFT mine   RIGHT build   ESC pause"
+  footer := "Every block, collision and world rule runs in Lean."
+  pausedTitle := "WORLD PAUSED"
+  resumeHint := "CLICK / ESC   return to the island"
+  saveQuitHint := "Q     save and return to title"
+  respawnHint := "R     respawn at first light"
+  langPauseHint := "L     switch language"
+  autosaveNote := "Your world is saved automatically."
+  flightMode := "FLIGHT MODE"
+  loadingTitle := "AXIOM: FIRST LIGHT"
+  loadingRecover := "Recovering the island from a proof..."
+  loadingBuildHeadline := "BUILDING THE HORIZON"
+  loadingBuildDetail := "Lean is meshing every visible face..."
+  welcome := "Welcome to First Light"
+  picked := "Picked "
+  mined := "Mined "
+  placed := "Placed "
+  returned := "Returned to first light"
+  saveFailed := "Save failed — world remains open"
+  autosaveFailed := "Autosave failed"
+  cannotSave := "Could not save — staying in world"
+}
+
+def stringsOf : Lang → Strings
+  | .zh => stringsZh
+  | .en => stringsEn
+
+def Strings.entries (s : Strings) : List String :=
+  [s.titleSub, s.tagline, s.beginGame, s.continueGame, s.langHint,
+   s.controlsMove, s.controlsLook, s.controlsAction, s.footer,
+   s.pausedTitle, s.resumeHint, s.saveQuitHint, s.respawnHint, s.langPauseHint, s.autosaveNote,
+   s.flightMode, s.loadingTitle, s.loadingRecover, s.loadingBuildHeadline, s.loadingBuildDetail,
+   s.welcome, s.picked, s.mined, s.placed, s.returned,
+   s.saveFailed, s.autosaveFailed, s.cannotSave]
+
+/-- Strings drawn at 24 px or larger: rasterised at a bigger base size so the
+hero title, the pause heading and the loading headline stay crisp. -/
+def Strings.displayEntries (s : Strings) : List String :=
+  ["AXIOM", s.titleSub, s.pausedTitle, s.loadingTitle, s.loadingBuildHeadline]
+
+def collectGlyphs (texts : List String) : Array Char :=
+  texts.foldl (fun acc text =>
+    text.toList.foldl (fun acc c => if acc.contains c then acc else acc.push c) acc) #[]
+
+def uiBodyChars : Array Char :=
+  let ascii := (List.range 95).map (fun i => String.mk [Char.ofNat (32 + i)])
+  collectGlyphs (ascii ++ stringsZh.entries ++ stringsEn.entries)
+
+def uiDisplayChars : Array Char :=
+  collectGlyphs (stringsZh.displayEntries ++ stringsEn.displayEntries)
+
+/-! ## UI font
+
+raylib's built-in font is ASCII-only, so the UI loads `assets/ui-font.ttf` (a
+subset of Noto Sans SC SemiBold that covers every glyph in `Strings`). On the
+web build the file is embedded into the virtual filesystem at the same path;
+on native builds it ships next to the executable. If the font is missing the
+helpers below fall back to raylib's default font. -/
+
+structure UiFonts where
+  body : Option Raylib.Font := none
+  display : Option Raylib.Font := none
+
+def uiFontPaths : BaseIO (List String) := do
+  let appDir := toString (← Raylib.getApplicationDirectory)
+  let sep := if appDir.endsWith "/" then "" else "/"
+  return [appDir ++ sep ++ "assets/ui-font.ttf", "assets/ui-font.ttf", "/assets/ui-font.ttf"]
+
+def loadUiFonts (ctx : Raylib.Context) : BaseIO UiFonts := do
+  let mut found : Option String := none
+  for path in (← uiFontPaths) do
+    if found.isNone then
+      if ← Raylib.fileExists (System.FilePath.mk path) then
+        found := some path
+  if let some path := found then
+    let file := System.FilePath.mk path
+    let body ← Raylib.loadFontEx ctx file 22 (some uiBodyChars)
+    let display ← Raylib.loadFontEx ctx file 64 (some uiDisplayChars)
+    return {
+      body := if Raylib.isFontValid body then some body else none
+      display := if Raylib.isFontValid display then some display else none
+    }
+  return {}
+
+def pickUiFont (fonts : UiFonts) (size : Int32) : Option Raylib.Font :=
+  if size ≥ 24 then
+    match fonts.display with
+    | some font => some font
+    | none => fonts.body
+  else
+    fonts.body
+
+@[inline] def uiSpacing (size : Int32) : Float32 :=
+  if size ≥ 24 then 1.0 else 0.4
+
+def drawUiText (fonts : UiFonts) (text : String) (x y : Int32) (size : Int32) (color : Raylib.Color) : BaseIO Unit := do
+  match pickUiFont fonts size with
+  | some font =>
+    Raylib.drawTextEx font text ⟨x.toFloat32, y.toFloat32⟩ size.toFloat32 (uiSpacing size) color
+  | none =>
+    Raylib.drawText text x y size color
+
+def measureUiText (fonts : UiFonts) (text : String) (size : Int32) : BaseIO Int32 := do
+  match pickUiFont fonts size with
+  | some font =>
+    let dims := Raylib.measureTextEx font text size.toFloat32 (uiSpacing size)
+    return dims.x.toInt32
+  | none =>
+    return (← Raylib.measureText text (UInt32.ofNat size.toNat)).toInt32
+
 @[inline] def mixByte (a b : UInt8) (t : Float32) : UInt8 :=
   UInt8.ofNat (min 255 (a.toFloat32 + (b.toFloat32 - a.toFloat32) * t).toUInt32.toNat)
 
@@ -109,7 +296,7 @@ def drawCrosshair : BaseIO Unit := do
   Raylib.drawLine (cx - 7) cy (cx + 7) cy light
   Raylib.drawLine cx (cy - 7) cx (cy + 7) light
 
-def drawHotbar (player : Player) : BaseIO Unit := do
+def drawHotbar (fonts : UiFonts) (player : Player) (lang : Lang) : BaseIO Unit := do
   let (width, height) ← layoutSize
   let slot : Int32 := 52
   let gap : Int32 := 5
@@ -127,64 +314,68 @@ def drawHotbar (player : Player) : BaseIO Unit := do
     let block := Block.palette[i]!
     let swatch : Raylib.Rectangle := ⟨(x + 12).toFloat32, (y + 12).toFloat32, 28, 28⟩
     Raylib.drawRectangleRounded swatch 0.16 4 (rgbaColor (Block.color block))
-    Raylib.drawText s!"{i + 1}" (x + 5) (y + 4) 11 (Raylib.Color.fromRgba 255 255 255 175)
+    drawUiText fonts s!"{i + 1}" (x + 5) (y + 4) 11 (Raylib.Color.fromRgba 255 255 255 175)
   let selectedBlock := Block.palette[player.selected]!
-  let label := Block.name selectedBlock
-  let textWidth ← Raylib.measureText label 18
-  Raylib.drawText label ((width - textWidth.toInt32) / 2) (y - 29) 18 (Raylib.Color.fromRgba 255 247 224 235)
+  let label := Block.name lang selectedBlock
+  let textWidth ← measureUiText fonts label 18
+  drawUiText fonts label ((width - textWidth) / 2) (y - 29) 18 (Raylib.Color.fromRgba 255 247 224 235)
 
-def drawStatus (player : Player) (showDebug : Bool) : BaseIO Unit := do
+def drawStatus (fonts : UiFonts) (player : Player) (showDebug : Bool) (lang : Lang) : BaseIO Unit := do
+  let s := stringsOf lang
   Raylib.drawRectangleRounded ⟨18, 17, 192, 38⟩ 0.25 5 (Raylib.Color.fromRgba 16 25 32 185)
-  Raylib.drawText "AXIOM  //  LEAN 4" 31 29 16 (Raylib.Color.fromRgba 246 232 193 245)
+  drawUiText fonts "AXIOM  //  LEAN 4" 31 29 16 (Raylib.Color.fromRgba 246 232 193 245)
   if player.flying then
     Raylib.drawRectangleRounded ⟨18, 64, 112, 30⟩ 0.25 5 (Raylib.Color.fromRgba 170 111 55 205)
-    Raylib.drawText "FLIGHT MODE" 30 74 13 Raylib.Color.raywhite
+    drawUiText fonts s.flightMode 30 74 13 Raylib.Color.raywhite
   if showDebug then
     Raylib.drawRectangle 16 108 210 82 (Raylib.Color.fromRgba 10 15 20 190)
-    Raylib.drawFPS 26 118
-    Raylib.drawText s!"x {player.position.x}  y {player.position.y}" 26 145 13 Raylib.Color.raywhite
-    Raylib.drawText s!"z {player.position.z}" 26 166 13 Raylib.Color.raywhite
+    let fps ← Raylib.getFPS
+    drawUiText fonts s!"{fps} FPS" 26 118 13 Raylib.Color.raywhite
+    drawUiText fonts s!"x {player.position.x}  y {player.position.y}" 26 145 13 Raylib.Color.raywhite
+    drawUiText fonts s!"z {player.position.z}" 26 166 13 Raylib.Color.raywhite
 
-def drawHud (player : Player) (showDebug : Bool) : BaseIO Unit := do
+def drawHud (fonts : UiFonts) (player : Player) (showDebug : Bool) (lang : Lang) : BaseIO Unit := do
   drawCrosshair
-  drawHotbar player
-  drawStatus player showDebug
+  drawHotbar fonts player lang
+  drawStatus fonts player showDebug lang
 
-def drawToast (message : String) : BaseIO Unit := do
+def drawToast (fonts : UiFonts) (message : String) : BaseIO Unit := do
   let (width, _) ← layoutSize
-  let textWidth ← Raylib.measureText message 16
-  let x := (width - textWidth.toInt32) / 2
+  let textWidth ← measureUiText fonts message 16
+  let x := (width - textWidth) / 2
   Raylib.drawRectangleRounded ⟨(x - 14).toFloat32, 112, (textWidth + 28).toFloat32, 34⟩ 0.3 5
     (Raylib.Color.fromRgba 18 27 33 218)
-  Raylib.drawText message x 122 16 (Raylib.Color.fromRgba 255 240 207 245)
+  drawUiText fonts message x 122 16 (Raylib.Color.fromRgba 255 240 207 245)
 
-def drawTitleOverlay (hasSave : Bool) : BaseIO Unit := do
+def drawTitleOverlay (fonts : UiFonts) (hasSave : Bool) (lang : Lang) : BaseIO Unit := do
   let (width, height) ← layoutSize
+  let s := stringsOf lang
   Raylib.drawRectangleGradientH 0 0 (width * 3 / 5) height
     (Raylib.Color.fromRgba 10 18 25 235) (Raylib.Color.fromRgba 10 18 25 0)
-  Raylib.drawText "AXIOM" 74 112 72 (Raylib.Color.fromRgba 255 240 203 255)
-  Raylib.drawText "FIRST LIGHT" 79 184 25 (Raylib.Color.fromRgba 235 176 104 255)
-  Raylib.drawText "A voxel sandbox written entirely in Lean 4" 80 229 19 (Raylib.Color.fromRgba 203 220 220 235)
+  drawUiText fonts "AXIOM" 74 112 72 (Raylib.Color.fromRgba 255 240 203 255)
+  drawUiText fonts s.titleSub 79 184 25 (Raylib.Color.fromRgba 235 176 104 255)
+  drawUiText fonts s.tagline 80 229 19 (Raylib.Color.fromRgba 203 220 220 235)
   Raylib.drawRectangleRounded ⟨74, 300, 340, 64⟩ 0.16 6 (Raylib.Color.fromRgba 235 215 173 226)
-  Raylib.drawText (if hasSave then "CLICK / ENTER  CONTINUE" else "CLICK / ENTER  BEGIN") 94 320 20 (Raylib.Color.fromRgba 24 35 40 255)
-  Raylib.drawText "WASD move   SPACE jump   F fly" 80 399 16 (Raylib.Color.fromRgba 238 238 220 220)
-  Raylib.drawText "MOUSE look   SHIFT sprint   1-9 blocks" 80 426 16 (Raylib.Color.fromRgba 238 238 220 220)
-  Raylib.drawText "LEFT mine   RIGHT build   ESC pause" 80 453 16 (Raylib.Color.fromRgba 238 238 220 220)
-  Raylib.drawText "Every block, collision and world rule runs in Lean." 80 (height - 72) 14
-    (Raylib.Color.fromRgba 180 199 200 180)
+  drawUiText fonts (if hasSave then s.continueGame else s.beginGame) 94 320 20 (Raylib.Color.fromRgba 24 35 40 255)
+  drawUiText fonts s.langHint 434 322 15 (Raylib.Color.fromRgba 226 226 206 215)
+  drawUiText fonts s.controlsMove 80 399 16 (Raylib.Color.fromRgba 238 238 220 220)
+  drawUiText fonts s.controlsLook 80 426 16 (Raylib.Color.fromRgba 238 238 220 220)
+  drawUiText fonts s.controlsAction 80 453 16 (Raylib.Color.fromRgba 238 238 220 220)
+  drawUiText fonts s.footer 80 (height - 72) 14 (Raylib.Color.fromRgba 180 199 200 180)
 
-def drawPauseOverlay : BaseIO Unit := do
+def drawPauseOverlay (fonts : UiFonts) (lang : Lang) : BaseIO Unit := do
   let (width, height) ← layoutSize
+  let s := stringsOf lang
   Raylib.drawRectangle 0 0 width height (Raylib.Color.fromRgba 7 12 17 178)
   let panelX := width / 2 - 230
-  let panelY := height / 2 - 150
-  Raylib.drawRectangleRounded ⟨panelX.toFloat32, panelY.toFloat32, 460, 300⟩ 0.08 8
+  let panelY := height / 2 - 165
+  Raylib.drawRectangleRounded ⟨panelX.toFloat32, panelY.toFloat32, 460, 330⟩ 0.08 8
     (Raylib.Color.fromRgba 22 31 38 244)
-  Raylib.drawText "WORLD PAUSED" (panelX + 54) (panelY + 47) 34 (Raylib.Color.fromRgba 255 236 197 255)
-  Raylib.drawText "CLICK / ESC   return to the island" (panelX + 56) (panelY + 116) 18 (Raylib.Color.fromRgba 206 221 218 235)
-  Raylib.drawText "Q     save and return to title" (panelX + 56) (panelY + 151) 18 (Raylib.Color.fromRgba 206 221 218 235)
-  Raylib.drawText "R     respawn at first light" (panelX + 56) (panelY + 186) 18 (Raylib.Color.fromRgba 206 221 218 235)
-  Raylib.drawText "Your world is saved automatically." (panelX + 56) (panelY + 238) 14
-    (Raylib.Color.fromRgba 149 176 178 210)
+  drawUiText fonts s.pausedTitle (panelX + 54) (panelY + 47) 34 (Raylib.Color.fromRgba 255 236 197 255)
+  drawUiText fonts s.resumeHint (panelX + 56) (panelY + 116) 18 (Raylib.Color.fromRgba 206 221 218 235)
+  drawUiText fonts s.saveQuitHint (panelX + 56) (panelY + 151) 18 (Raylib.Color.fromRgba 206 221 218 235)
+  drawUiText fonts s.respawnHint (panelX + 56) (panelY + 186) 18 (Raylib.Color.fromRgba 206 221 218 235)
+  drawUiText fonts s.langPauseHint (panelX + 56) (panelY + 221) 18 (Raylib.Color.fromRgba 206 221 218 235)
+  drawUiText fonts s.autosaveNote (panelX + 56) (panelY + 272) 14 (Raylib.Color.fromRgba 149 176 178 210)
 
 end Axiom

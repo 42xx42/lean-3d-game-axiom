@@ -55,6 +55,13 @@ This branch also builds Axiom as a WebAssembly app for desktop browsers:
   cached afterwards.
 - Saves live in the browser's `localStorage` (mirrored from the in-memory
   Emscripten filesystem), so a reload shows **CONTINUE**.
+- The UI is bilingual: Simplified Chinese by default, press **L** on the title,
+  pause or in-game screen to switch to English. The Chinese glyphs come from a
+  46 KB subset of Noto Sans SC (`assets/ui-font.ttf`, OFL-1.1) that is embedded
+  into the WebAssembly build and loaded with raylib's `LoadFontEx`. Running
+  `python3 scripts/ui-font.py path/to/NotoSansSC[wght].ttf` regenerates the
+  subset from the strings in `Axiom/*.lean` and `Main.lean` whenever UI text
+  changes.
 - Needs a browser with WebGL2, `SharedArrayBuffer` and WASM threads (current
   Chrome, Edge, Firefox, Safari). The web build pins Lean 4.15.0 and the
   Raylib.lean `web`-era revision, because Lean 4.20 has no `wasm32` runtime
@@ -145,6 +152,7 @@ Notes:
 | [`Axiom/Save.lean`](Axiom/Save.lean) | Validated, versioned saves |
 | [`Axiom/Audio.lean`](Axiom/Audio.lean) | Procedural sound generation |
 | [`Tests.lean`](Tests.lean) | Deterministic acceptance tests |
+| [`assets/ui-font.ttf`](assets/ui-font.ttf) | Subset of Noto Sans SC (OFL-1.1) for the Chinese UI |
 
 For the full frame pipeline, see
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

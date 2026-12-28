@@ -9,6 +9,16 @@ def worldVolume : Nat := worldWidth * worldDepth * worldHeight
 def seaLevel : Nat := 10
 def sectionSize : Nat := 16
 
+/-- Language for the player-facing UI text. Chinese is the default; `L` on the
+title or pause screen switches to English. -/
+inductive Lang where
+  | zh
+  | en
+deriving BEq, Inhabited, Repr
+
+@[inline] def tr (lang : Lang) (zh en : String) : String :=
+  if lang == .zh then zh else en
+
 structure Rgba where
   r : UInt8
   g : UInt8
@@ -34,7 +44,7 @@ def maxId : UInt8 := bedrock
 
 def isSolid (block : UInt8) : Bool := block != air
 
-def name (block : UInt8) : String :=
+def nameEn (block : UInt8) : String :=
   if block == grass then "Meadow grass"
   else if block == dirt then "Earth"
   else if block == stone then "Blue stone"
@@ -46,6 +56,24 @@ def name (block : UInt8) : String :=
   else if block == glow then "Sun crystal"
   else if block == bedrock then "Deep rock"
   else "Air"
+
+def nameZh (block : UInt8) : String :=
+  if block == grass then "草地"
+  else if block == dirt then "泥土"
+  else if block == stone then "青石"
+  else if block == sand then "暖沙"
+  else if block == wood then "雪松木"
+  else if block == leaves then "雪松叶"
+  else if block == marble then "苍白大理石"
+  else if block == brick then "夕照砖"
+  else if block == glow then "太阳水晶"
+  else if block == bedrock then "深岩"
+  else "空气"
+
+def name (lang : Lang) (block : UInt8) : String :=
+  match lang with
+  | .zh => nameZh block
+  | .en => nameEn block
 
 def color (block : UInt8) : Rgba :=
   if block == grass then { r := 104, g := 157, b := 92 }
