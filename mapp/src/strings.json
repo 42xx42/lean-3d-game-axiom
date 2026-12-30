@@ -1,0 +1,38 @@
+{
+  "zh_CN": {
+    "eyebrow": "LEAN 4 · WEBASSEMBLY",
+    "title": "AXIOM · 第一缕光",
+    "downloading": "正在下载世界引擎…",
+    "compiling": "正在编译 Lean 4 世界…",
+    "note": "建议使用桌面浏览器与键盘鼠标游玩。",
+    "retry": "重试",
+    "hostRequired": "请在 linux.do 社区内打开此应用。",
+    "noRemotePermission": "未获得 CDN 素材权限，无法加载世界引擎。",
+    "downloadFailed": "世界引擎下载失败，请检查网络后重试。",
+    "startFailed": "世界引擎启动失败。"
+  },
+  "zh_TW": {
+    "eyebrow": "LEAN 4 · WEBASSEMBLY",
+    "title": "AXIOM · 第一縷光",
+    "downloading": "正在下載世界引擎…",
+    "compiling": "正在編譯 Lean 4 世界…",
+    "note": "建議使用桌面瀏覽器與鍵盤滑鼠遊玩。",
+    "retry": "重試",
+    "hostRequired": "請在 linux.do 社群內開啟此應用。",
+    "noRemotePermission": "未取得 CDN 素材權限，無法載入世界引擎。",
+    "downloadFailed": "世界引擎下載失敗，請檢查網路後重試。",
+    "startFailed": "世界引擎啟動失敗。"
+  },
+  "en": {
+    "eyebrow": "LEAN 4 · WEBASSEMBLY",
+    "title": "AXIOM · First Light",
+    "downloading": "Downloading the world engine…",
+    "compiling": "Compiling the Lean 4 world…",
+    "note": "Best played on a desktop browser with a keyboard and mouse.",
+    "retry": "Try again",
+    "hostRequired": "Open this app inside the linux.do community.",
+    "noRemotePermission": "The CDN asset permission was not granted, so the world engine cannot load.",
+    "downloadFailed": "The world engine failed to download. Check your connection and try again.",
+    "startFailed": "The world engine failed to start."
+  }
+}

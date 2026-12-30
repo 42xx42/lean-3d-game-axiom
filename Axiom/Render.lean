@@ -486,7 +486,7 @@ def drawTitleOverlay (fonts : UiFonts) (hasSave : Bool) (lang : Lang) : BaseIO U
   let bodySize := uiBodyChars.size
   let tailCodes := (List.range 8).map fun k =>
     let idx := bodySize - 8 + k
-    if idx < bodySize then toString (uiBodyChars[idx.toNat]!).toNat else "-"
+    if idx < bodySize then toString (uiBodyChars[idx]!).toNat else "-"
   let tailStr := String.intercalate "," tailCodes
   drawUiText fonts s!"body={bodySize} disp={uiDisplayChars.size} tail={tailStr}" 80 502 14 (Raylib.Color.fromRgba 255 120 120 255)
   drawUiText fonts s.controlsLook 80 426 16 (Raylib.Color.fromRgba 238 238 220 225)

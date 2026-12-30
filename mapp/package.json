@@ -1,0 +1,23 @@
+{
+  "name": "@axiom/mapp-leangame",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AXIOM: First Light as a linux.do Discourse micro app (MApp)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build && node scripts/package.mjs",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@discourse-mini-app/sdk": "file:./sdk"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.5"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

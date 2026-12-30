@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "01a2c66f-bf66-79e6-8752-bc99653d19d4",
+  "name": "leangame",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "script": "app.js",
+  "style": "app.css",
+  "permissions": ["assets.remote", "pointer.lock", "audio.webAudio", "theme.read"],
+  "tags": ["游戏", "lean", "体素", "沙盒"],
+  "assets": [],
+  "remote_assets": {}
+}
