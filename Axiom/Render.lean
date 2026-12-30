@@ -494,6 +494,11 @@ def drawTitleOverlay (fonts : UiFonts) (hasSave : Bool) (lang : Lang) : BaseIO U
   let probes : List Char := ['移', '动', '跳', '跃', '飞', '行', '草', '地']
   let probeStr := String.intercalate "," (probes.map fun c => if uiBodyChars.contains c then "1" else "0")
   drawUiText fonts s!"has={probeStr}" 80 542 14 (Raylib.Color.fromRgba 255 120 120 255)
+  let codes := s.controlsMove.toList.map fun c => toString c.toNat
+  let codeStr1 := String.intercalate "," (codes.take 12)
+  let codeStr2 := String.intercalate "," (codes.drop 12)
+  drawUiText fonts s!"a={codeStr1}" 80 562 12 (Raylib.Color.fromRgba 255 170 120 255)
+  drawUiText fonts s!"b={codeStr2}" 80 580 12 (Raylib.Color.fromRgba 255 170 120 255)
   drawUiText fonts s.controlsLook 80 426 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.controlsAction 80 453 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.footer 80 (height - 72) 14 (Raylib.Color.fromRgba 180 199 200 190)
