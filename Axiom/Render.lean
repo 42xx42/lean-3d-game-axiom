@@ -481,6 +481,8 @@ def drawTitleOverlay (fonts : UiFonts) (hasSave : Bool) (lang : Lang) : BaseIO U
   drawUiText fonts s.langHint 448 322 15 (Raylib.Color.fromRgba 230 228 208 225)
   Raylib.drawRectangle 80 386 320 1 (Raylib.Color.fromRgba 210 196 160 70)
   drawUiText fonts s.controlsMove 80 399 16 (Raylib.Color.fromRgba 238 238 220 225)
+  -- TEMP DEBUG (mapp branch): inspect the broken zh controls line
+  drawUiText fonts s!"mvLen={s.controlsMove.length} mvBytes={s.controlsMove.utf8ByteSize} lkLen={s.controlsLook.length}" 80 484 14 (Raylib.Color.fromRgba 255 120 120 255)
   drawUiText fonts s.controlsLook 80 426 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.controlsAction 80 453 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.footer 80 (height - 72) 14 (Raylib.Color.fromRgba 180 199 200 190)

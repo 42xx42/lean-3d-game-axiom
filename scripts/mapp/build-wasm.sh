@@ -44,16 +44,120 @@ if [ ! -f "$RAYLIB_DIR/src/raylib.h" ]; then
   fi
 fi
 
-# 2b. Drop the per-call warning from raylib's web GetWindowScaleDPI stub.
-echo "==> patching raylib web platform (GetWindowScaleDPI warning)"
+# 2b. Patch raylib's web platform:
+#   - drop the per-call GetWindowScaleDPI warning;
+#   - latch key/mouse presses that start and end between two polls. The game
+#     loop yields with Asyncify (emscripten_sleep), so a fast tap can deliver
+#     keydown+keyup before the next frame reads the input state, which
+#     IsKeyPressed()/IsMouseButtonPressed() would otherwise never see.
+echo "==> patching raylib web platform (warning + input latch)"
 python3 - "$RAYLIB_DIR/src/platforms/rcore_web.c" <<'PY'
 import io, sys
+
 path = sys.argv[1]
 src = io.open(path, encoding="utf-8").read()
-patched = src.replace(
+
+src = src.replace(
     '    TRACELOG(LOG_WARNING, "GetWindowScaleDPI() not implemented on target platform");\n', "")
-if patched != src:
-    io.open(path, "w", encoding="utf-8", newline="\n").write(patched)
+
+latch_decl = """// Press latches for fast taps that start and end between two input polls.
+static bool webKeyPressedSincePoll[MAX_KEYBOARD_KEYS];
+static bool webKeyReleasedSincePoll[MAX_KEYBOARD_KEYS];
+static bool webMousePressedSincePoll[MAX_MOUSE_BUTTONS];
+static bool webMouseReleasedSincePoll[MAX_MOUSE_BUTTONS];
+
+// Register all input events
+void PollInputEvents(void)"""
+marker = "// Register all input events\nvoid PollInputEvents(void)"
+assert marker in src, "PollInputEvents marker missing"
+src = src.replace(marker, latch_decl, 1)
+
+old_keys = """    // Register previous keys states
+    for (int i = 0; i < MAX_KEYBOARD_KEYS; i++)
+    {
+        CORE.Input.Keyboard.previousKeyState[i] = CORE.Input.Keyboard.currentKeyState[i];
+        CORE.Input.Keyboard.keyRepeatInFrame[i] = 0;
+    }
+
+    // Register previous mouse states
+    for (int i = 0; i < MAX_MOUSE_BUTTONS; i++) CORE.Input.Mouse.previousButtonState[i] = CORE.Input.Mouse.currentButtonState[i];
+"""
+new_keys = """    // Register previous keys states
+    for (int i = 0; i < MAX_KEYBOARD_KEYS; i++)
+    {
+        CORE.Input.Keyboard.previousKeyState[i] = CORE.Input.Keyboard.currentKeyState[i];
+        if (webKeyPressedSincePoll[i])
+        {
+            webKeyPressedSincePoll[i] = false;
+            if (webKeyReleasedSincePoll[i])
+            {
+                // Press and release both landed before this poll: the frame
+                // that just read the pressed state keeps it, release after.
+                webKeyReleasedSincePoll[i] = false;
+                CORE.Input.Keyboard.currentKeyState[i] = 0;
+            }
+        }
+        CORE.Input.Keyboard.keyRepeatInFrame[i] = 0;
+    }
+
+    // Register previous mouse states
+    for (int i = 0; i < MAX_MOUSE_BUTTONS; i++)
+    {
+        CORE.Input.Mouse.previousButtonState[i] = CORE.Input.Mouse.currentButtonState[i];
+        if (webMousePressedSincePoll[i])
+        {
+            webMousePressedSincePoll[i] = false;
+            if (webMouseReleasedSincePoll[i])
+            {
+                webMouseReleasedSincePoll[i] = false;
+                CORE.Input.Mouse.currentButtonState[i] = 0;
+            }
+        }
+    }
+"""
+assert old_keys in src, "key state loop missing"
+src = src.replace(old_keys, new_keys, 1)
+
+old_keycb = """    if (action == GLFW_RELEASE) CORE.Input.Keyboard.currentKeyState[key] = 0;
+    else if(action == GLFW_PRESS) CORE.Input.Keyboard.currentKeyState[key] = 1;
+    else if(action == GLFW_REPEAT) CORE.Input.Keyboard.keyRepeatInFrame[key] = 1;
+"""
+new_keycb = """    if (action == GLFW_RELEASE)
+    {
+        if (webKeyPressedSincePoll[key]) webKeyReleasedSincePoll[key] = true;
+        else CORE.Input.Keyboard.currentKeyState[key] = 0;
+    }
+    else if (action == GLFW_PRESS)
+    {
+        webKeyPressedSincePoll[key] = true;
+        webKeyReleasedSincePoll[key] = false;
+        CORE.Input.Keyboard.currentKeyState[key] = 1;
+    }
+    else if (action == GLFW_REPEAT) CORE.Input.Keyboard.keyRepeatInFrame[key] = 1;
+"""
+assert old_keycb in src, "KeyCallback body missing"
+src = src.replace(old_keycb, new_keycb, 1)
+
+old_mouse = """    CORE.Input.Mouse.currentButtonState[button] = action;
+    CORE.Input.Touch.currentTouchState[button] = action;
+"""
+new_mouse = """    if (action == GLFW_RELEASE)
+    {
+        if (webMousePressedSincePoll[button]) webMouseReleasedSincePoll[button] = true;
+        else CORE.Input.Mouse.currentButtonState[button] = 0;
+    }
+    else
+    {
+        webMousePressedSincePoll[button] = true;
+        webMouseReleasedSincePoll[button] = false;
+        CORE.Input.Mouse.currentButtonState[button] = 1;
+    }
+    CORE.Input.Touch.currentTouchState[button] = action;
+"""
+assert old_mouse in src, "MouseButtonCallback body missing"
+src = src.replace(old_mouse, new_mouse, 1)
+
+io.open(path, "w", encoding="utf-8", newline="\n").write(src)
 print("    patched")
 PY
 
