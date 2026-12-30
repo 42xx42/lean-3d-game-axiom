@@ -56,8 +56,8 @@ This branch also builds Axiom as a WebAssembly app for desktop browsers:
   cross-origin isolation (required by the Lean runtime's threads) and reloads
   itself once. After that, click **BEGIN** (or press Enter) to play.
 - The build is ~86 MB of WebAssembly, so the first load takes a moment; it is
-  cached afterwards. The web link contains no hand-written C: Lean-generated C
-  is linked directly against raylib and Emscripten's libuv.
+  cached afterwards. The game itself is all Lean: the only hand-written C left
+  in the web link is a 4-function libuv link stub (`web/uv_stubs.c`).
 - Saves live in the browser's `localStorage` (mirrored from the in-memory
   Emscripten filesystem), so a reload shows **CONTINUE**.
 - The UI is bilingual: Simplified Chinese by default, press **L** on the title,

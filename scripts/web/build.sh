@@ -152,9 +152,10 @@ emcc -o "$DIST/index.html" \
   --shell-file "$ROOT/web/shell.html" \
   --embed-file "$ROOT/assets/ui-font.ttf@/assets/ui-font.ttf" \
   "${LEAN_C[@]}" "${RAYLIB_FFI_C[@]}" "${POD_FFI_C[@]}" \
+  "$ROOT/web/uv_stubs.c" \
   -L"$LEAN_WASM_TOOLCHAIN/lib/lean" \
   -L"$WEB_BUILD/raylib" \
-  -lInit -lLean -lleancpp -lleanrt -lStd -lraylib -luv
+  -lInit -lLean -lleancpp -lleanrt -lStd -lraylib
 
 # 6. Static assets that live next to the generated index.html/index.js/index.wasm.
 cp "$ROOT/web/coi-serviceworker.js" "$DIST/coi-serviceworker.js"
