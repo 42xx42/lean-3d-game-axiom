@@ -1,0 +1,65 @@
+name: MApp
+
+on:
+  push:
+    branches: [mapp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mapp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          use-mathlib-cache: false
+
+      - name: Install zstd and OpenGL headers
+        run: sudo apt-get update -qq && sudo apt-get install -y zstd libgl-dev
+
+      - name: Set up Emscripten 3.1.44
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.44
+          actions-cache-folder: emsdk-cache
+
+      - name: Cache Lean wasm32 toolchain
+        id: wasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/lean-wasm
+          key: lean-wasm32-4.15.0
+
+      - name: Download Lean 4.15.0 wasm32 toolchain
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/lean-wasm"
+          cd "$RUNNER_TEMP/lean-wasm"
+          curl -sSL --retry 4 --retry-all-errors -o tc.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.15.0/lean-4.15.0-linux_wasm32.tar.zst
+          tar --use-compress-program=unzstd -xf tc.tar.zst
+          ls -la
+
+      - name: Build single-threaded wasm
+        env:
+          LEAN_WASM_TOOLCHAIN: ${{ runner.temp }}/lean-wasm/lean-4.15.0-linux_wasm32
+        run: bash scripts/mapp/build-wasm.sh
+
+      - name: Upload wasm artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-mapp-wasm
+          if-no-files-found: error
+          path: dist-mapp
