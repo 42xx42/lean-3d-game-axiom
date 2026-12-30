@@ -15,14 +15,8 @@ jobs:
           SSHPASS: ${{ secrets.VPS_PASS }}
         run: |
           sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR root@38.244.39.191 'bash -s' <<'EOS'
-          echo "== files mentioning leangame"
-          grep -rl "leangame.42x.shop" /etc/nginx 2>/dev/null
-          echo "== sites-enabled"
-          ls -la /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null
           echo "== full config of the site file"
-          F=$(grep -rl "leangame.42x.shop" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null | head -1)
-          echo "FILE=$F"
-          cat -n "$F"
+          cat -n /etc/nginx/sites-available/lean.42x.shop
           echo "== disk"
           df -h /var/www | tail -1
           ls -la /var/www/lean.42x.shop | head -20
