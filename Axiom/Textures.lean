@@ -141,7 +141,7 @@ def tileColor (tile x y : Nat) : Rgba :=
 /-- Which atlas tile a block face uses. Top/bottom faces are `0`/`1`; sides are
 `2..5`. Some variants are chosen from the block position so large surfaces do
 not look stamped from a single stamp. -/
-def tileFor (block : UInt8) (face x y z : Nat) : Nat :=
+def tileFor (block : UInt8) (face x _y z : Nat) : Nat :=
   if block == Block.grass then
     if face == 0 then (if hash2 0x9e37 x z % 7 == 0 then tileGrassFlowers else tileGrassTop)
     else if face == 1 then tileDirt

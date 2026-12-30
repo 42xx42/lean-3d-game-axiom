@@ -19,8 +19,8 @@ theorem voxelIndex_lt {x y z : Nat}
 
 /-- The voxel index is injective: no two distinct coordinates share a slot. -/
 theorem voxelIndex_injective {x₁ y₁ z₁ x₂ y₂ z₂ : Nat}
-    (hx₁ : x₁ < worldWidth) (hy₁ : y₁ < worldHeight) (hz₁ : z₁ < worldDepth)
-    (hx₂ : x₂ < worldWidth) (hy₂ : y₂ < worldHeight) (hz₂ : z₂ < worldDepth)
+    (hx₁ : x₁ < worldWidth) (_hy₁ : y₁ < worldHeight) (hz₁ : z₁ < worldDepth)
+    (hx₂ : x₂ < worldWidth) (_hy₂ : y₂ < worldHeight) (hz₂ : z₂ < worldDepth)
     (heq : voxelIndex x₁ y₁ z₁ = voxelIndex x₂ y₂ z₂) :
     x₁ = x₂ ∧ y₁ = y₂ ∧ z₁ = z₂ := by
   unfold voxelIndex worldWidth worldHeight worldDepth at *
