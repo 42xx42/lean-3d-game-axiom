@@ -6,7 +6,7 @@
   "description": "AXIOM: First Light as a linux.do Discourse micro app (MApp)",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build && node scripts/package.mjs",
+    "build": "node scripts/prepare-glue.mjs && tsc -p tsconfig.json && vite build && node scripts/package.mjs",
     "package": "node scripts/package.mjs"
   },
   "dependencies": {

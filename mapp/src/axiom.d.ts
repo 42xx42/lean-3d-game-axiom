@@ -4,7 +4,7 @@
  */
 export interface AxiomModuleOptions {
   canvas?: HTMLCanvasElement;
-  wasmBinary?: BufferSource;
+  wasmBinary?: ArrayBufferView | ArrayBuffer;
   print?: (text: string) => void;
   printErr?: (text: string) => void;
   locateFile?: (path: string, prefix?: string) => string;

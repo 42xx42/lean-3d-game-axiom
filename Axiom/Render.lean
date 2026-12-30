@@ -489,6 +489,11 @@ def drawTitleOverlay (fonts : UiFonts) (hasSave : Bool) (lang : Lang) : BaseIO U
     if idx < bodySize then toString (uiBodyChars[idx]!).toNat else "-"
   let tailStr := String.intercalate "," tailCodes
   drawUiText fonts s!"body={bodySize} disp={uiDisplayChars.size} tail={tailStr}" 80 502 14 (Raylib.Color.fromRgba 255 120 120 255)
+  -- TEMP DEBUG: draw the same string with raylib's built-in ASCII font
+  Raylib.drawText s.controlsMove 80 520 16 (Raylib.Color.fromRgba 255 255 255 255)
+  let probes : List Char := ['移', '动', '跳', '跃', '飞', '行', '草', '地']
+  let probeStr := String.intercalate "," (probes.map fun c => if uiBodyChars.contains c then "1" else "0")
+  drawUiText fonts s!"has={probeStr}" 80 542 14 (Raylib.Color.fromRgba 255 120 120 255)
   drawUiText fonts s.controlsLook 80 426 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.controlsAction 80 453 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.footer 80 (height - 72) 14 (Raylib.Color.fromRgba 180 199 200 190)

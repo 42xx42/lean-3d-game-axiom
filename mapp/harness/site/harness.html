@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh_CN">
+<head>
+<meta charset="utf-8">
+<title>MApp mock host</title>
+<link rel="stylesheet" href="app.css">
+<style>html,body{margin:0;height:100%;background:#0b1117}</style>
+</head>
+<body>
+<div id="host-root"></div>
+<script>
+(async () => {
+  const fragment = await (await fetch('index.html')).text();
+  document.getElementById('host-root').innerHTML = fragment;
+  window.__events = [];
+  globalThis.miniApp = Object.freeze({
+    ready: Promise.resolve(),
+    permissions: { has: (p) => ['assets.remote', 'pointer.lock', 'audio.webAudio', 'theme.read'].includes(p) },
+    theme: {
+      get: async () => ({ mode: 'dark', background: '#0b1117', text: '#eef2e2', accent: '#eeb46c', border: '#1d3b4a', locale: 'zh_CN', reducedMotion: false, viewport: { width: innerWidth, height: innerHeight } }),
+      onChange: () => () => {},
+    },
+    lifecycle: { ready: async () => { window.__events.push('lifecycle.ready'); } },
+    assets: {
+      readBytes: async (path) => {
+        window.__events.push('readBytes:' + path);
+        const r = await fetch('axiom.wasm');
+        return new Uint8Array(await r.arrayBuffer());
+      },
+    },
+  });
+  const s = document.createElement('script');
+  s.src = 'app.js';
+  s.onload = () => { window.__events.push('app.js loaded'); };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
