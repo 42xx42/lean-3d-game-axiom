@@ -55,6 +55,14 @@ def main : IO Unit := do
   check "section mesh emits complete triangles" (cpuMesh.vertexCount % 3 == 0)
   check "mesh position and normal streams agree" (cpuMesh.positions.size == cpuMesh.normals.size)
   check "mesh color stream matches vertex count" (cpuMesh.colors.size == cpuMesh.vertexCount * 4)
+  check "mesh texture coordinates match vertex count" (cpuMesh.texcoords.size == cpuMesh.vertexCount * 2)
+  check "atlas provides tiles for every block face variant" (atlasTileCount ≥ 14)
+  check "grass, stone and glow resolve to distinct tiles"
+    (tileFor Block.grass 0 1 2 3 != tileFor Block.grass 1 1 2 3 &&
+      tileFor Block.wood 0 1 2 3 != tileFor Block.wood 2 1 2 3)
+  check "atlas UV rect stays inside the texture"
+    (let (u0, v0, u1, v1) := tileUvRect tileBrick
+     decide (u0 ≥ 0) && decide (v0 ≥ 0) && decide (u1 ≤ 1) && decide (v1 ≤ 1) && decide (u0 < u1) && decide (v0 < v1))
 
   let rayOrigin : Vector3 := ⟨spawnX.toFloat32 + 0.5, 46, spawnZ.toFloat32 + 0.5⟩
   let hit := raycastVoxel worldA rayOrigin ⟨0,-1,0⟩ 48

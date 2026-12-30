@@ -38,6 +38,10 @@ wrapped around an engine written in another language.
 - Mining and building with nine materials
 - Block picking, debris, synthesized sound effects, and persistent saves
 - A hidden cave and marble sun gate to discover
+- Procedural 16 × 16 pixel-art block textures painted at start-up by Lean
+  itself (no image files), voxel ambient occlusion, a layered day/night sky
+  with sun, moon and stars, drifting clouds, shimmering ocean and ambient
+  light motes
 
 First Light is intentionally compact: there is no crafting, combat,
 multiplayer, or infinite terrain.
@@ -52,7 +56,8 @@ This branch also builds Axiom as a WebAssembly app for desktop browsers:
   cross-origin isolation (required by the Lean runtime's threads) and reloads
   itself once. After that, click **BEGIN** (or press Enter) to play.
 - The build is ~86 MB of WebAssembly, so the first load takes a moment; it is
-  cached afterwards.
+  cached afterwards. The web link contains no hand-written C: Lean-generated C
+  is linked directly against raylib and Emscripten's libuv.
 - Saves live in the browser's `localStorage` (mirrored from the in-memory
   Emscripten filesystem), so a reload shows **CONTINUE**.
 - The UI is bilingual: Simplified Chinese by default, press **L** on the title,
@@ -146,6 +151,8 @@ Notes:
 |---|---|
 | [`Main.lean`](Main.lean) | Game loop, input, and screens |
 | [`Axiom/World.lean`](Axiom/World.lean) | Voxels, terrain, cave, and landmark |
+| [`Axiom/Textures.lean`](Axiom/Textures.lean) | Procedural pixel-art block atlas painted in Lean |
+| [`Axiom/Proofs.lean`](Axiom/Proofs.lean) | Machine-checked world invariants (voxel index, section grid) |
 | [`Axiom/Physics.lean`](Axiom/Physics.lean) | Movement, collision, and targeting |
 | [`Axiom/Mesh.lean`](Axiom/Mesh.lean) | Voxel faces and GPU-ready geometry |
 | [`Axiom/Render.lean`](Axiom/Render.lean) | World presentation, sky, HUD, and menus |

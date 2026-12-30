@@ -325,13 +325,15 @@ def main (args : List String) : IO Unit := do
     drawSky time
     Raylib.beginMode3D camera
     drawGpuWorld gpu visuals.material
-    drawOcean
+    drawOcean time
     drawClouds time
     drawGlowHalos time
+    drawAmbientMotes time player
     drawParticles particles
     if screen == .playing then drawSelection hit
     Raylib.endMode3D
     drawWorldTint time
+    drawVignette
 
     if qaWindowArg then
       drawHud fonts player false lang

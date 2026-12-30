@@ -59,4 +59,30 @@ def drawParticles (particles : Array Particle) : BaseIO Unit := do
     let color := Raylib.Color.fromRgba particle.color.r particle.color.g particle.color.b alpha
     Raylib.drawCubeV particle.position ⟨particle.size, particle.size, particle.size⟩ color
 
+/-- Number of drifting light motes (pollen by day, fireflies at dusk) drawn
+around the player. They are a pure function of time and position, so they need
+no simulation state and are computed entirely in Lean. -/
+def moteCount : Nat := 44
+
+def drawAmbientMotes (time : Float32) (player : Player) : BaseIO Unit := do
+  let center := player.eye
+  for i in [0:moteCount] do
+    let fi := i.toFloat32
+    let seed := i * 131
+    let phase := (hash2 0x307e seed 3 % 628).toNat.toFloat32 / 100
+    let radius := 3.2 + (hash2 0x307e seed 7 % 58).toNat.toFloat32 / 10
+    let lift := 0.6 + (hash2 0x307e seed 11 % 48).toNat.toFloat32 / 10
+    let angle := time * (0.22 + (i % 4).toFloat32 * 0.07) + phase
+    let bx := center.x + (angle + fi).sin * radius
+    let bz := center.z + (angle * 0.7 + fi * 1.3).cos * radius
+    let by := center.y - 1.1 + (time * 0.55 + phase).sin * lift * 0.5 + lift * 0.3
+    let pulse := 0.5 + 0.5 * (time * 2.3 + phase * 3).sin
+    let alpha := UInt8.ofNat (min 205 (36 + pulse * 130).toUInt32.toNat)
+    let size := 0.032 + (i % 3).toFloat32 * 0.013
+    let color :=
+      if i % 3 == 0 then Raylib.Color.fromRgba 255 226 150 alpha
+      else if i % 3 == 1 then Raylib.Color.fromRgba 196 240 214 alpha
+      else Raylib.Color.fromRgba 255 244 214 alpha
+    Raylib.drawCubeV ⟨bx, by, bz⟩ ⟨size, size, size⟩ color
+
 end Axiom

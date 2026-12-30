@@ -105,12 +105,14 @@ echo "==> linking with emcc"
 mkdir -p "$DIST"
 
 mapfile -t LEAN_C < <(find .lake/build/ir .lake/packages/*/.lake/build/ir -name '*.c' 2>/dev/null | sort)
+# Raylib.lean's `glfw.c` bindings are not used by Axiom (the game only uses the
+# core raylib API), so they are left out of the link; that also removes the
+# need for a hand-written glfwGetError shim.
 RAYLIB_FFI_C=(
   .lake/packages/raylib/src/native/structures.c
   .lake/packages/raylib/src/native/functions.c
   .lake/packages/raylib/src/native/callbacks.c
   .lake/packages/raylib/src/native/raymath.c
-  .lake/packages/raylib/src/native/glfw.c
 )
 mapfile -t POD_FFI_C < <(ls .lake/packages/pod/src/native/*.c)
 
@@ -150,11 +152,9 @@ emcc -o "$DIST/index.html" \
   --shell-file "$ROOT/web/shell.html" \
   --embed-file "$ROOT/assets/ui-font.ttf@/assets/ui-font.ttf" \
   "${LEAN_C[@]}" "${RAYLIB_FFI_C[@]}" "${POD_FFI_C[@]}" \
-  "$ROOT/web/uv_stubs.c" \
-  "$ROOT/web/glfw_shim.c" \
   -L"$LEAN_WASM_TOOLCHAIN/lib/lean" \
   -L"$WEB_BUILD/raylib" \
-  -lInit -lLean -lleancpp -lleanrt -lStd -lraylib
+  -lInit -lLean -lleancpp -lleanrt -lStd -lraylib -luv
 
 # 6. Static assets that live next to the generated index.html/index.js/index.wasm.
 cp "$ROOT/web/coi-serviceworker.js" "$DIST/coi-serviceworker.js"
