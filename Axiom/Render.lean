@@ -483,6 +483,12 @@ def drawTitleOverlay (fonts : UiFonts) (hasSave : Bool) (lang : Lang) : BaseIO U
   drawUiText fonts s.controlsMove 80 399 16 (Raylib.Color.fromRgba 238 238 220 225)
   -- TEMP DEBUG (mapp branch): inspect the broken zh controls line
   drawUiText fonts s!"mvLen={s.controlsMove.length} mvBytes={s.controlsMove.utf8ByteSize} lkLen={s.controlsLook.length}" 80 484 14 (Raylib.Color.fromRgba 255 120 120 255)
+  let bodySize := uiBodyChars.size
+  let tailCodes := (List.range 8).map fun k =>
+    let idx := bodySize - 8 + k
+    if idx < bodySize then toString (uiBodyChars[idx.toNat]!).toNat else "-"
+  let tailStr := String.intercalate "," tailCodes
+  drawUiText fonts s!"body={bodySize} disp={uiDisplayChars.size} tail={tailStr}" 80 502 14 (Raylib.Color.fromRgba 255 120 120 255)
   drawUiText fonts s.controlsLook 80 426 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.controlsAction 80 453 16 (Raylib.Color.fromRgba 238 238 220 225)
   drawUiText fonts s.footer 80 (height - 72) 14 (Raylib.Color.fromRgba 180 199 200 190)
