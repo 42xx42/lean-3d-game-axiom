@@ -75,7 +75,7 @@ def drawAmbientMotes (time : Float32) (player : Player) : BaseIO Unit := do
     let angle := time * (0.22 + (i % 4).toFloat32 * 0.07) + phase
     let bx := center.x + (angle + fi).sin * radius
     let bz := center.z + (angle * 0.7 + fi * 1.3).cos * radius
-    let by := center.y - 1.1 + (time * 0.55 + phase).sin * lift * 0.5 + lift * 0.3
+    let my := center.y - 1.1 + (time * 0.55 + phase).sin * lift * 0.5 + lift * 0.3
     let pulse := 0.5 + 0.5 * (time * 2.3 + phase * 3).sin
     let alpha := UInt8.ofNat (min 205 (36 + pulse * 130).toUInt32.toNat)
     let size := 0.032 + (i % 3).toFloat32 * 0.013
@@ -83,6 +83,6 @@ def drawAmbientMotes (time : Float32) (player : Player) : BaseIO Unit := do
       if i % 3 == 0 then Raylib.Color.fromRgba 255 226 150 alpha
       else if i % 3 == 1 then Raylib.Color.fromRgba 196 240 214 alpha
       else Raylib.Color.fromRgba 255 244 214 alpha
-    Raylib.drawCubeV ⟨bx, by, bz⟩ ⟨size, size, size⟩ color
+    Raylib.drawCubeV ⟨bx, my, bz⟩ ⟨size, size, size⟩ color
 
 end Axiom
